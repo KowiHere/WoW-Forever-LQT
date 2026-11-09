@@ -86,6 +86,8 @@ dialog select,dialog input{width:100%}
 code{background:#110e0a;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;overflow-wrap:anywhere}
 .evlist{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-top:6px;font-size:13px}
 .drop{border:2px dashed var(--gold)!important}
+#reconnect{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:20;background:#2b2314;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px #000a;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(720px,95vw)}
+#reconnect[hidden]{display:none}
 kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
 @media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)} #detail{position:fixed;inset:56px 0 0 auto;width:min(440px,100%);display:none;z-index:5;box-shadow:-8px 0 20px #0008} #detail.open{display:block} #zones{grid-column:2/3}}
 @media (max-width:700px){main{grid-template-columns:1fr} aside{display:none} aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:6} #zones{grid-column:1/2}}
@@ -108,6 +110,11 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
   <button id="menu-sync" title="Synchronizacja z grą"><span class="dot" id="sync-dot"></span>Gra</button>
   <button id="menu-io" title="Kopia zapasowa">💾</button>
 </header>
+<div id="reconnect" hidden>
+  <span id="reconnect-text"></span>
+  <button id="reconnect-go" class="primary"></button>
+  <button id="reconnect-close" title="Ukryj">✕</button>
+</div>
 <main>
   <aside id="filters">
     <input type="search" id="q" placeholder="Szukaj (nazwa, NPC, ID, opis)…  /">
@@ -724,27 +731,37 @@ async function loadSyncText(text, label){
     setSyncStatus(`${label}: wczytano ${new Date().toLocaleTimeString("pl-PL")}${changes?` · ${changes} zmian`:" · bez zmian"}`, watchHandle ? "on" : "");
   } catch (e) { setSyncStatus(`${label}: błąd odczytu (${e.message}). Spróbuję ponownie.`, "warn"); }
 }
+let watchMisses = 0;
 async function pollWatch(){
   if (!watchHandle) return;
-  try { const f = await watchHandle.getFile();
-    if (f.lastModified !== watchLast) { watchLast = f.lastModified; await loadSyncText(await f.text(), "Plik " + f.name); } }
-  catch (e) { setSyncStatus("Utracono dostęp do pliku – kliknij „Wznów obserwowanie”.", "warn"); stopWatch(false); $("#sync-resume").style.display = ""; }
+  try {
+    const f = await watchHandle.getFile();
+    if (watchMisses) { watchMisses = 0; setSyncStatus(`Obserwuję ${f.name}.`, "on"); }
+    if (f.lastModified !== watchLast) { watchLast = f.lastModified; await loadSyncText(await f.text(), "Plik " + f.name); }
+  } catch (e) {
+    // Gra zapisuje plik, podmieniając go – przez chwilę może go nie być. Czekamy dalej.
+    if (e.name === "NotFoundError" || e.name === "NotReadableError" || e.name === "InvalidStateError") {
+      watchMisses++;
+      if (watchMisses === 30) setSyncStatus("Nie widzę pliku od minuty – czy addon jest włączony i postać się wylogowała? Czekam dalej…", "warn");
+      return;
+    }
+    setSyncStatus("Przeglądarka cofnęła dostęp do pliku.", "warn"); stopWatch(false); showReconnect();
+  }
 }
 function startWatch(h){
-  watchHandle = h; watchLast = 0; clearInterval(watchTimer); watchTimer = setInterval(pollWatch, 2000); pollWatch();
+  hideReconnect();
+  watchHandle = h; watchMisses = 0; watchLast = 0; clearInterval(watchTimer); watchTimer = setInterval(pollWatch, 2000); pollWatch();
   $("#sync-stop").style.display = ""; $("#sync-resume").style.display = "none";
   setSyncStatus(`Obserwuję ${h.name} – zmiany wczytają się same po /reload lub wylogowaniu.`, "on");
 }
 function stopWatch(forget){ clearInterval(watchTimer); watchHandle = null; $("#sync-stop").style.display = "none"; if (forget) { kv("handle", null); setSyncStatus("Rozłączono.", ""); } }
 $("#sync-watch").onclick = async () => {
   if (!canWatch) { alert("Ta przeglądarka nie obsługuje obserwowania plików. Użyj Chrome/Edge albo wczytuj plik ręcznie."); return; }
-  try { const [h] = await window.showOpenFilePicker({types:[{description:"SavedVariables (.lua)", accept:{"text/plain":[".lua"]}}]}); await kv("handle", h); startWatch(h); }
+  try { const prev = await kv("handle");
+    const [h] = await window.showOpenFilePicker({id:"fqt-savedvariables", ...(prev?{startIn:prev}:{}), types:[{description:"SavedVariables (.lua)", accept:{"text/plain":[".lua"]}}]}); await kv("handle", h); startWatch(h); }
   catch (e) { if (e.name !== "AbortError") setSyncStatus("Nie udało się otworzyć pliku: " + e.message, "warn"); }
 };
-$("#sync-resume").onclick = async () => {
-  const h = await kv("handle"); if (!h) return;
-  if ((await h.requestPermission({mode:"read"})) === "granted") startWatch(h);
-};
+$("#sync-resume").onclick = async () => { reconnectMode = "permission"; await doReconnect(); };
 $("#sync-stop").onclick = () => stopWatch(true);
 $("#sync-manual").onclick = () => $("#sync-file").click();
 $("#sync-file").onchange = async e => { const f = e.target.files[0]; if (f) await loadSyncText(await f.text(), "Plik " + f.name); e.target.value = ""; };
@@ -759,11 +776,48 @@ document.addEventListener("drop", async e => {
   if (item && item.getAsFileSystemHandle) { try { const h = await item.getAsFileSystemHandle(); if (h?.kind === "file") { await kv("handle", h); startWatch(h); return; } } catch {} }
   const f = e.dataTransfer.files[0]; if (f) await loadSyncText(await f.text(), "Plik " + f.name);
 });
+// ---------- automatyczne podłączanie pliku postaci ----------
+// Uchwyt pliku jest zapamiętany w przeglądarce (wspólny dla wszystkich lokalnych plików HTML w Chrome/Edge),
+// więc nowa wersja trackera – zapisana gdziekolwiek – łączy się sama. Jeśli przeglądarka wymaga ponownej
+// zgody, wystarczy jedno kliknięcie: w baner albo w dowolne miejsce strony.
+let reconnectMode = null; // "permission" | "pick"
+function hideReconnect(){ reconnectMode = null; $("#reconnect").hidden = true; }
+async function showReconnect(){
+  const h = await kv("handle");
+  if (h) {
+    reconnectMode = "permission";
+    $("#reconnect-text").textContent = `🔗 Plik postaci ${h.name} jest zapamiętany – przeglądarka prosi o ponowną zgodę.`;
+    $("#reconnect-go").textContent = "Połącz (1 klik)";
+  } else if (S.chars.some(c => c.wowKey)) {
+    reconnectMode = "pick";
+    $("#reconnect-text").textContent = "🔗 Masz postać połączoną z grą, ale ta przeglądarka nie zna jeszcze pliku ForeverQuestSync.lua.";
+    $("#reconnect-go").textContent = "Wskaż plik";
+  } else return;
+  $("#reconnect").hidden = false;
+}
+async function doReconnect(){
+  const mode = reconnectMode; if (!mode) return;
+  if (mode === "pick") { hideReconnect(); $("#sync-watch").click(); return; }
+  const h = await kv("handle"); if (!h) return hideReconnect();
+  try { if ((await h.requestPermission({mode:"read"})) === "granted") startWatch(h); } catch {}
+}
+$("#reconnect-go").onclick = e => { e.stopPropagation(); doReconnect(); };
+$("#reconnect-close").onclick = e => { e.stopPropagation(); hideReconnect(); };
+// Pierwsze kliknięcie na stronie też prosi o zgodę (przeglądarka wymaga gestu użytkownika)
+function reconnectOnFirstClick(e){
+  if (reconnectMode !== "permission" || e.target.closest("#reconnect, dialog")) return;
+  document.removeEventListener("pointerdown", reconnectOnFirstClick, true);
+  doReconnect();
+}
+document.addEventListener("pointerdown", reconnectOnFirstClick, true);
 (async () => {
   if (!canWatch) { $("#sync-watch").title = "Wymaga Chrome lub Edge"; return; }
-  const h = await kv("handle"); if (!h) return;
+  const h = await kv("handle");
+  if (!h) { showReconnect(); return; }
   try { if ((await h.queryPermission({mode:"read"})) === "granted") { startWatch(h); return; } } catch {}
-  $("#sync-resume").style.display = ""; setSyncStatus(`Plik ${h.name} jest zapamiętany – kliknij „Wznów obserwowanie”, aby przeglądarka znów pozwoliła go czytać.`, "warn");
+  $("#sync-resume").style.display = "";
+  setSyncStatus(`Plik ${h.name} jest zapamiętany – potrzebna ponowna zgoda przeglądarki.`, "warn");
+  showReconnect();
 })();
 
 // ---------- wiring ----------

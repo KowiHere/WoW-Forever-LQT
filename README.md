@@ -40,6 +40,12 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
    `<folder WoW: Forever>\WTF\Account\<KONTO>\SavedVariables\ForeverQuestSync.lua`.
    W Chrome i Edge wybierz „Zezwalaj przy każdej wizycie”, żeby tracker sam odświeżał dane.
 
+**Podłączanie automatyczne.** Plik wskazujesz tylko raz. Chrome i Edge mają wspólną pamięć dla wszystkich plików HTML
+otwieranych z dysku. Nowa wersja trackera łączy się więc sama, nawet zapisana w innym folderze albo pod inną nazwą.
+Postęp też zostaje. Jeśli przeglądarka poprosi o ponowną zgodę (np. po restarcie), pokaże baner
+„Połącz (1 klik)”. Zgodę da też pierwsze kliknięcie w dowolne miejsce strony. Warunek: ta sama przeglądarka
+i ten sam profil, bez trybu incognito.
+
 Dane z gry mają pierwszeństwo przed bazą. Questy, które baza przypisuje innej rasie lub klasie (np. tylko Skyborne),
 nie są usuwane, tylko ukrywane filtrem. Jeśli gra pokaże taki quest, tracker go uwzględni.
 
