@@ -518,6 +518,7 @@ def main():
             "excl": seq(r.get(16)),
             "rep": [seq(x) for x in seq(r.get(26)) if isinstance(x, dict)],
             "flags": r.get(24) or 0,
+            "qf": r.get(23) or 0,
             "skill": seq(r.get(18)),
             "bc": r.get(27) or 0,
             "fv": 0 if qid in quest_base else 1,

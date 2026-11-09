@@ -45,6 +45,7 @@ end
 
 local function ScanQuestLog()
     local out = {}
+    local freqs = FQTSyncDB.freq -- trwała mapa: questID -> 1 (dzienny) / 2 (tygodniowy)
     local useC = C_QuestLog and C_QuestLog.GetInfo
     local n = useC and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries()
         or (GetNumQuestLogEntries and GetNumQuestLogEntries()) or 0
@@ -57,15 +58,20 @@ local function ScanQuestLog()
                     id = id, title = info.title, level = info.level,
                     complete = (C_QuestLog.IsComplete and C_QuestLog.IsComplete(id)) and true or false,
                     failed = (C_QuestLog.IsFailed and C_QuestLog.IsFailed(id)) and true or false,
+                    freq = (info.frequency and info.frequency > 0) and info.frequency or nil, -- 1 dzienny, 2 tygodniowy
                 }
             end
         else
-            local title, level, _, isHeader, _, isComplete, _, id = GetQuestLogTitle(i)
+            local title, level, _, isHeader, _, isComplete, frequency, id = GetQuestLogTitle(i)
             if title and not isHeader and id and id > 0 then
                 out[#out + 1] = { id = id, title = title, level = level,
-                                  complete = isComplete == 1, failed = isComplete == -1 }
+                                  complete = isComplete == 1, failed = isComplete == -1,
+                                  freq = (frequency and frequency > 0) and frequency or nil }
             end
         end
+    end
+    for _, q in ipairs(out) do
+        if q.freq then freqs[q.id] = q.freq end
     end
     return out
 end
@@ -86,6 +92,15 @@ local function Snapshot()
     local completed = CompletedQuestIDs()
     if #completed >= #(c.completed or {}) then c.completed = completed end
     c.updated = time()
+    -- Godziny resetu questów dziennych i tygodniowych (czas uniksowy)
+    if C_DateAndTime then
+        if C_DateAndTime.GetSecondsUntilDailyReset then
+            FQTSyncDB.dailyReset = c.updated + C_DateAndTime.GetSecondsUntilDailyReset()
+        end
+        if C_DateAndTime.GetSecondsUntilWeeklyReset then
+            FQTSyncDB.weeklyReset = c.updated + C_DateAndTime.GetSecondsUntilWeeklyReset()
+        end
+    end
 end
 
 local function QueueSnapshot()
@@ -109,7 +124,8 @@ local handlers = {
         if name ~= ADDON_NAME then return end
         FQTSyncDB = FQTSyncDB or {}
         FQTSyncDB.chars = FQTSyncDB.chars or {}
-        FQTSyncDB.v = 2
+        FQTSyncDB.freq = FQTSyncDB.freq or {}
+        FQTSyncDB.v = 3
     end,
     PLAYER_ENTERING_WORLD = function()
         if ready then return end

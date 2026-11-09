@@ -21,7 +21,9 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
 - Statusy: w toku, ukończony, pominięty. Do tego notatki.
 - **Łańcuchy questów** (⛓ krok/długość) z listą kroków i postępem.
 - **Warianty** tego samego questa w wielu miejscach (📍) zwinięte do jednego wiersza.
-- Widok **Strefy** z paskami postępu.
+- Widok **Strefy** z paskami postępu i własnym sortowaniem (poziom, nazwa, postęp, dostępne, do zrobienia).
+- Zakładka **Daily** (! na niebiesko): questy dzienne i tygodniowe osobno. Status „ukończony” zeruje się po resecie.
+- Reset każdego filtra osobno (↺) i przycisk „Resetuj wszystkie”. Reset przywraca stan „wszystko”.
 - **Synchronizacja z grą** przez addon: przyjęte, oddane, porzucone questy i „cele wykonane – do oddania”.
 - Kopia zapasowa postępu (eksport i import JSON).
 
@@ -45,6 +47,10 @@ otwieranych z dysku. Nowa wersja trackera łączy się więc sama, nawet zapisan
 Postęp też zostaje. Jeśli przeglądarka poprosi o ponowną zgodę (np. po restarcie), pokaże baner
 „Połącz (1 klik)”. Zgodę da też pierwsze kliknięcie w dowolne miejsce strony. Warunek: ta sama przeglądarka
 i ten sam profil, bez trybu incognito.
+
+**Questy dzienne i tygodniowe.** QuestieDB ich nie oznacza (vanilla ich nie miała), więc tracker uczy się ich z gry.
+Addon zapisuje częstotliwość questów z dziennika (dzienny/tygodniowy) i godziny resetów. Quest można też oznaczyć
+ręcznie w jego karcie („Typ”). Ukończenie questa dziennego liczy się do najbliższego resetu, potem quest jest znów dostępny.
 
 Dane z gry mają pierwszeństwo przed bazą. Questy, które baza przypisuje innej rasie lub klasie (np. tylko Skyborne),
 nie są usuwane, tylko ukrywane filtrem. Jeśli gra pokaże taki quest, tracker go uwzględni.

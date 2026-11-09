@@ -88,6 +88,20 @@ code{background:#110e0a;border:1px solid var(--line);border-radius:4px;padding:0
 .drop{border:2px dashed var(--gold)!important}
 #reconnect{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:20;background:#2b2314;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px #000a;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(720px,95vw)}
 #reconnect[hidden]{display:none}
+.fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fhead b{color:var(--gold);font-size:13px;letter-spacing:.4px;text-transform:uppercase}
+button.mini{padding:2px 8px;font-size:12px}
+button.mini:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.rst{background:none;border:none;color:var(--gold);padding:0 4px;font-size:13px;cursor:pointer;visibility:hidden;text-transform:none}
+.rst.on{visibility:visible}
+aside label .rst{float:right}
+aside .check .rst{margin-left:auto;float:none}
+.qsearch{display:flex;gap:4px;align-items:center}.qsearch input{flex:1;min-width:0}
+.nm.daily{color:var(--blue)}
+.dq{display:inline-block;color:var(--blue);font-weight:800;margin-right:4px}
+.pill.dly{border-color:var(--blue);color:var(--blue)}
+.freqbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.freqbar button{padding:2px 8px;font-size:12px}.freqbar button.on{border-color:var(--blue);color:var(--blue)}
 kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
 @media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)} #detail{position:fixed;inset:56px 0 0 auto;width:min(440px,100%);display:none;z-index:5;box-shadow:-8px 0 20px #0008} #detail.open{display:block} #zones{grid-column:2/3}}
 @media (max-width:700px){main{grid-template-columns:1fr} aside{display:none} aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:6} #zones{grid-column:1/2}}
@@ -99,6 +113,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
   <div class="tabs">
     <button id="tab-list" class="on">Lista</button>
     <button id="tab-zones">Strefy</button>
+    <button id="tab-daily" title="Questy dzienne i tygodniowe"><span class="dq">!</span>Daily</button>
     <button id="btn-filters" title="Filtry" style="display:none">Filtry</button>
   </div>
   <div class="grow"></div>
@@ -117,8 +132,9 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
 </div>
 <main>
   <aside id="filters">
-    <input type="search" id="q" placeholder="Szukaj (nazwa, NPC, ID, opis)…  /">
-    <label>Status</label>
+    <div class="fhead"><b>Filtry</b><button id="f-resetall" class="mini" title="Przywróć wszystkie filtry do „wszystko”">↺ Resetuj wszystkie</button></div>
+    <div class="qsearch"><input type="search" id="q" placeholder="Szukaj (nazwa, NPC, ID, opis)…  /"><button class="rst" data-reset="q" title="Wyczyść wyszukiwanie">↺</button></div>
+    <label>Status <button class="rst" data-reset="status" title="Wróć do „Wszystkie”">↺</button></label>
     <select id="f-status">
       <option value="all">Wszystkie</option>
       <option value="avail" selected>Dostępne teraz</option>
@@ -128,25 +144,19 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
       <option value="d">Ukończone</option>
       <option value="x">Pominięte</option>
     </select>
-    <label>Strefa / kategoria</label>
+    <label>Strefa / kategoria <button class="rst" data-reset="zone" title="Wróć do „Wszystkie”">↺</button></label>
     <select id="f-zone"></select>
-    <label>Poziom questa</label>
+    <label>Poziom questa <button class="rst" data-reset="lvl" title="Bez ograniczenia poziomu">↺</button></label>
     <div class="row"><input type="number" id="f-min" min="0" max="60" placeholder="od"> – <input type="number" id="f-max" min="0" max="60" placeholder="do"> <button id="f-lvlchar" title="Zakres wokół poziomu postaci">±</button></div>
-    <label class="check"><input type="checkbox" id="f-mine" checked> Tylko dla mojej rasy i klasy</label>
-    <label class="check"><input type="checkbox" id="f-new"> Tylko nowe questy Forever</label>
-    <label class="check"><input type="checkbox" id="f-rep"> Ukryj powtarzalne</label>
-    <label class="check"><input type="checkbox" id="f-chain"> Tylko łańcuchy questów ⛓</label>
-    <label>Sortuj</label>
-    <select id="f-sort">
-      <option value="lvl">Poziom</option>
-      <option value="name">Nazwa</option>
-      <option value="zone">Strefa</option>
-      <option value="chain">Łańcuch</option>
-      <option value="id">ID</option>
-    </select>
+    <label class="check"><input type="checkbox" id="f-mine" checked> Tylko dla mojej rasy i klasy <button class="rst" data-reset="mine" title="Wyłącz">↺</button></label>
+    <label class="check"><input type="checkbox" id="f-new"> Tylko nowe questy Forever <button class="rst" data-reset="nw" title="Wyłącz">↺</button></label>
+    <label class="check"><input type="checkbox" id="f-rep"> Ukryj powtarzalne <button class="rst" data-reset="rep" title="Wyłącz">↺</button></label>
+    <label class="check"><input type="checkbox" id="f-chain"> Tylko łańcuchy questów ⛓ <button class="rst" data-reset="chain" title="Wyłącz">↺</button></label>
+    <label>Sortuj <span class="meta" id="sort-scope" style="text-transform:none;letter-spacing:0"></span></label>
+    <select id="f-sort"></select>
     <div id="stats"></div>
     <p class="hint" style="margin-top:14px"><kbd>/</kbd> szukaj · <kbd>j</kbd>/<kbd>k</kbd> nawigacja · <kbd>d</kbd> ukończ · <kbd>a</kbd> w toku · <kbd>x</kbd> pomiń</p>
-    <p class="hint">🔗 = postać połączona z grą (przycisk „Gra” u góry) · ⛓ X/Y = krok X łańcucha questów o długości Y</p>
+    <p class="hint">🔗 = postać połączona z grą (przycisk „Gra” u góry) · ⛓ X/Y = krok X łańcucha questów o długości Y · <span class="dq">!</span> = quest dzienny/tygodniowy (zakładka Daily)</p>
     <p class="hint"><b>Komendy w grze:</b> addon nie ma własnych komend. Opcjonalnie <code>/reload</code> (komenda samej gry) zapisuje dane bez wylogowania.</p>
     <p class="hint" id="dbinfo"></p>
   </aside>
@@ -261,7 +271,27 @@ function load(){
 function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
 const char = () => S.chars.find(c=>c.id===S.active) || null;
 const prog = () => (S.progress[S.active] ||= {});
-const st = id => prog()[id]?.s || "";
+// ---------- questy dzienne / tygodniowe ----------
+// Źródła: flaga w bazie (QuestieDB: DAILY=4096, WEEKLY=32768), nauka z gry (addon zapisuje częstotliwość
+// questów z dziennika) i ręczne oznaczenie. S.freq[id]: 0 zwykły, 1 dzienny, 2 tygodniowy (pierwszeństwo przed bazą).
+const DAY = 864e5, WEEK = 7*DAY;
+function freq(id){
+  const f = S.freq?.[id];
+  if (f !== undefined) return f;
+  const qf = Q[id]?.qf || 0;
+  return qf & 4096 ? 1 : qf & 32768 ? 2 : 0;
+}
+// Ostatni reset (ms). Z gry znamy najbliższy reset; bez niego status dzienny ważny 24 h (tygodniowy 7 dni).
+function lastReset(f, now = Date.now()){
+  const P = f===2 ? WEEK : DAY, R = (f===2 ? S.resets?.weekly : S.resets?.daily);
+  if (!R) return now - P;
+  const r = R*1000; return r + P*Math.floor((now - r)/P);
+}
+function st(id){
+  const e = prog()[id]; if (!e?.s) return "";
+  if (e.s === "d") { const f = freq(id); if (f && (e.t||0) < lastReset(f)) return ""; }
+  return e.s;
+}
 function setStatus(id, s){
   const p = prog();
   const g = grp(id);
@@ -370,8 +400,10 @@ function filtered(){
   const zone = F.zone.value, s = F.status.value;
   const min = +F.min.value || 0, max = +F.max.value || 99;
   const out = [];
+  const dailyView = view === "daily";
   for (const id of IDS) {
     if (!isListed(id)) continue;
+    if ((freq(id) > 0) !== dailyView) continue;
     const q = Q[id];
     if (zone !== "" && String(q.z||0) !== zone) continue;
     const lvl = q.lvl||0;
@@ -404,7 +436,13 @@ function renderList(keepScroll){
   current = filtered();
   const c = char();
   const L = $("#list"), top = L.scrollTop;
-  if (!current.length) { L.innerHTML = `<div class="empty">Brak questów dla tych filtrów.${F.status.value==="avail"?"<br>Ustaw poziom postaci lub zmień status na „Wszystkie”.":""}</div>`; renderStats(); return; }
+  if (!current.length) {
+    const anyDaily = IDS.some(i => freq(i) > 0);
+    L.innerHTML = view === "daily" && !anyDaily
+      ? `<div class="empty"><span class="dq" style="font-size:22px">!</span><br>Na razie nie znam żadnych questów dziennych.<br><br>Baza QuestieDB ich nie oznacza (vanilla ich nie miała). Tracker uczy się ich z gry: gdy weźmiesz quest dzienny lub tygodniowy, addon to zapisze i quest pojawi się tutaj.<br>Możesz też oznaczyć quest ręcznie w jego karcie („Typ: ! dzienny”).</div>`
+      : `<div class="empty">Brak questów dla tych filtrów.${F.status.value==="avail"?"<br>Ustaw poziom postaci lub zmień status na „Wszystkie”.":""}</div>`;
+    renderStats(); return;
+  }
   const rows = current.slice(0, shown).map(id=>{
     const q = Q[id], s = gSt(id), g = grp(id);
     const start = (q.sN||[]).map(npcName)[0] || (q.sO||[]).map(objName)[0] || (q.sI||[]).map(itemName)[0] || "";
@@ -413,7 +451,7 @@ function renderList(keepScroll){
     return `<div class="qrow ${s==="d"?"done":""} ${s==="x"?"skip":""} ${id===selected?"sel":""}" data-id="${id}">
       <input type="checkbox" class="cb" data-done="${id}" ${s==="d"?"checked":""} title="Ukończony">
       <span class="lvl ${lvlColor(q.lvl,c)}">${q.lvl||"?"}</span>
-      <div style="min-width:0"><div class="nm">${esc(q.n)} ${chainPill(id)} ${isNew(id)?'<span class="pill new">Forever</span>':""}${q.flags&1?' <span class="pill lk">powt.</span>':""}</div>
+      <div style="min-width:0"><div class="nm ${freq(id)?"daily":""}">${freq(id)?`<span class="dq" title="${freq(id)===2?"Quest tygodniowy":"Quest dzienny"}">!</span>`:""}${esc(q.n)} ${chainPill(id)} ${isNew(id)?'<span class="pill new">Forever</span>':""}${q.flags&1?' <span class="pill lk">powt.</span>':""}</div>
       <div class="sub">${esc(zoneName(q.z||0))}${start?" · "+esc(start):""}${g?` · <span title="Ten sam quest u innych NPC – szczegóły w karcie questa">📍 ${g.length} lokalizacji</span>`:""}</div></div>
       ${pill}</div>`;
   }).join("");
@@ -424,15 +462,16 @@ function renderList(keepScroll){
 function renderStats(){
   const c = char(), p = prog();
   let nElig=0, done=0, act=0;
-  for (const id of IDS) { if (!isListed(id) || !elig(id,c)) continue; nElig++; const s=gSt(id); if (s==="d") done++; else if (s==="a") act++; }
+  const dailyView = view === "daily";
+  for (const id of IDS) { if (!isListed(id) || !elig(id,c) || (freq(id) > 0) !== dailyView) continue; nElig++; const s=gSt(id); if (s==="d") done++; else if (s==="a") act++; }
   $("#stats").innerHTML = `<b style="color:var(--text)">${current.length}</b> na liście<br>
-    ${c?esc(c.name)+": ":""}<b style="color:var(--green)">${done}</b> ukończonych / ${nElig} możliwych (${nElig?Math.round(done*100/nElig):0}%)<br>
+    ${c?esc(c.name)+": ":""}<b style="color:var(--green)">${done}</b> ukończonych${dailyView?" od ostatniego resetu":""} / ${nElig} możliwych (${nElig?Math.round(done*100/nElig):0}%)<br>
     <b style="color:var(--blue)">${act}</b> w toku`;
 }
 
 // ---------- UI: detail ----------
 function loc(s){ return s ? ` <span class="meta">— ${esc(zoneName(s[0]))} (${s[1]}, ${s[2]})</span>` : ""; }
-function qlink(id){ const q=Q[id]; const s=gSt(id); return q?`<span class="qlink" data-q="${id}">[${q.lvl||"?"}] ${esc(q.n)}</span>${s?` <span class="pill ${s}">${STATUS[s]}</span>`:""}`:`<span class="meta">Quest #${id} (brak w bazie)</span>`; }
+function qlink(id){ const q=Q[id]; const s=gSt(id); return q?`<span class="qlink${freq(id)?" nm daily":""}" data-q="${id}">${freq(id)?'<span class="dq">!</span>':""}[${q.lvl||"?"}] ${esc(q.n)}</span>${s?` <span class="pill ${s}">${STATUS[s]}</span>`:""}`:`<span class="meta">Quest #${id} (brak w bazie)</span>`; }
 // Jedna pozycja na nazwę (warianty tego samego questa), najpierw te pasujące do postaci
 function uniqByName(ids, c){
   const seen = new Set();
@@ -480,9 +519,16 @@ function renderDetail(){
   });
   const fol = (FOLLOW[id]||[]).filter(x=>Q[x] && elig(x,c));
   D.innerHTML = `
-    <h2>${esc(q.n)}</h2>
+    <h2 class="${freq(id)?"nm daily":""}">${freq(id)?'<span class="dq">!</span>':""}${esc(q.n)}</h2>
     <div class="meta">${chainPill(id)} ID ${id} · Poziom <span class="${lvlColor(q.lvl,c)}">${q.lvl||"?"}</span> · wymagany ${q.req||1} · ${esc(zoneName(q.z||0))}${isNew(id)?' · <span class="pill new">Forever</span>':""}${q.flags&1?' · powtarzalny':""}</div>
     <div class="meta">Rasy: ${esc(raceTxt)}${clsTxt?` · Klasy: ${esc(clsTxt)}`:""}${q.skill?.length?` · Profesja: skill ${q.skill[0]} (${q.skill[1]})`:""}</div>
+    <div class="freqbar"><span class="meta">Typ:</span>
+      <button data-freq="0" class="${!freq(id)?"on":""}">zwykły</button>
+      <button data-freq="1" class="${freq(id)===1?"on":""}">! dzienny</button>
+      <button data-freq="2" class="${freq(id)===2?"on":""}">! tygodniowy</button>
+      ${S.freq?.[id]!==undefined?`<span class="meta">(${S.freqSrc?.[id]==="g"?"wg gry":"oznaczone ręcznie"})</span>`:(freq(id)?'<span class="meta">(wg bazy)</span>':"")}
+      ${freq(id)?`<span class="meta">· ukończenie ważne do resetu ${new Date(lastReset(freq(id))+(freq(id)===2?WEEK:DAY)).toLocaleString("pl-PL",{weekday:"short",hour:"2-digit",minute:"2-digit"})}${(freq(id)===2?S.resets?.weekly:S.resets?.daily)?"":" (szacunkowo – dokładną godzinę poda addon)"}</span>`:""}
+    </div>
     <div class="statusbar">
       <button data-set="" class="${!s?"on":""}">Nie rozpoczęty</button>
       <button data-set="a" class="${s==="a"?"on":""}">W toku</button>
@@ -515,14 +561,23 @@ function renderDetail(){
 function renderZones(){
   const c = char(), p = prog(), agg = {};
   for (const id of IDS) {
-    const q = Q[id]; if (!isListed(id) || !elig(id,c) || (q.flags&1)) continue;
+    const q = Q[id]; if (!isListed(id) || !elig(id,c) || (q.flags&1) || freq(id)) continue;
     const z = q.z||0, a = (agg[z] ||= {t:0,d:0,a:0,min:99,max:0,av:0});
     a.t++; const s=gSt(id); if (s==="d") a.d++; if (s==="a") a.a++;
     if (q.lvl) { a.min=Math.min(a.min,q.lvl); a.max=Math.max(a.max,q.lvl); }
     if (available(id,c)) a.av++;
   }
-  const zs = Object.keys(agg).map(Number).filter(z=>z>0).sort((a,b)=>agg[a].min-agg[b].min || zoneName(a).localeCompare(zoneName(b)));
-  const cs = Object.keys(agg).map(Number).filter(z=>z<=0).sort((a,b)=>zoneName(a).localeCompare(zoneName(b)));
+  const pct = z => agg[z].t ? agg[z].d/agg[z].t : 0, byName = (a,b) => zoneName(a).localeCompare(zoneName(b));
+  const zsort = {
+    lvl: (a,b) => agg[a].min-agg[b].min || agg[a].max-agg[b].max || byName(a,b),
+    name: byName,
+    pdesc: (a,b) => pct(b)-pct(a) || byName(a,b),
+    pasc: (a,b) => pct(a)-pct(b) || byName(a,b),
+    avail: (a,b) => agg[b].av-agg[a].av || byName(a,b),
+    left: (a,b) => (agg[b].t-agg[b].d)-(agg[a].t-agg[a].d) || byName(a,b),
+  }[F.sort.value] || byName;
+  const zs = Object.keys(agg).map(Number).filter(z=>z>0).sort(zsort);
+  const cs = Object.keys(agg).map(Number).filter(z=>z<=0).sort(zsort);
   const card = z => { const a=agg[z]; return `<div class="zcard" data-z="${z}"><div class="t"><span class="n">${esc(zoneName(z))}</span><span class="meta">${a.min<99?a.min+"–"+a.max:""}</span></div>
      <div class="bar"><i style="width:${a.t?a.d*100/a.t:0}%"></i></div>
      <div class="s">${a.d}/${a.t} ukończonych${a.a?` · ${a.a} w toku`:""}${a.av?` · <span style="color:var(--gold)">${a.av} dostępnych</span>`:""}</div></div>`; };
@@ -569,7 +624,7 @@ $("#io-file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { const s = JSON.parse(await f.text()); if (!s.chars || !s.progress) throw 0;
     if (!confirm("Zastąpić obecny postęp danymi z pliku?")) return;
-    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}}; save(); renderChars(); refresh(); $("#dlg-io").close();
+    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}, freq:s.freq||{}, freqSrc:s.freqSrc||{}, resets:s.resets||{}, sorts:s.sorts||{}}; save(); renderChars(); refresh(); $("#dlg-io").close();
   } catch { alert("Nieprawidłowy plik kopii zapasowej."); }
   e.target.value = "";
 };
@@ -657,6 +712,11 @@ function applySync(sv){
   const db = sv.FQTSyncDB;
   if (!db || !db.chars) throw new Error("To nie jest plik ForeverQuestSync.lua (brak FQTSyncDB).");
   const results = [];
+  // Questy dzienne/tygodniowe poznane w grze i godziny resetów (wspólne dla konta)
+  S.freq ||= {}; S.freqSrc ||= {}; S.resets ||= {};
+  for (const [qid, f] of Object.entries(db.freq || {})) if (S.freqSrc[qid] !== "m") { S.freq[qid] = +f; S.freqSrc[qid] = "g"; }
+  if (db.dailyReset) S.resets.daily = Math.max(S.resets.daily||0, db.dailyReset);
+  if (db.weeklyReset) S.resets.weekly = Math.max(S.resets.weekly||0, db.weeklyReset);
   for (const [key, g] of Object.entries(db.chars)) {
     if (!g || !g.name) continue;
     let c = S.chars.find(x=>x.wowKey===key) || S.chars.find(x=>!x.wowKey && x.name.toLowerCase()===String(g.name).toLowerCase());
@@ -668,8 +728,12 @@ function applySync(sv){
     c.race = mapRace(g) || c.race; c.cls = CLASS_BY_FILE[g.classFile] || CLASS_BY_ID[g.classID] || c.cls;
     c.game = {realm:g.realm, zone:g.zone, faction:g.faction, xp:g.xp, xpMax:g.xpMax, money:g.money};
     const p = (S.progress[c.id] ||= {});
-    const completed = new Set(asList(g.completed).map(Number));
     const log = new Map(asList(g.questLog).map(q=>[Number(q.id), q]));
+    for (const [id, q] of log) if (q.freq && S.freqSrc[id] !== "m") { S.freq[id] = +q.freq; S.freqSrc[id] = "g"; }
+    // Dzienne/tygodniowe: lista ukończonych z gry nie mówi, kiedy je oddano – liczą się zdarzenia oddania
+    const completed = new Set(asList(g.completed).map(Number).filter(id => !freq(id)));
+    const turnedIn = {};
+    for (const e of asList(g.events)) if (e.e === "turnedin" && e.id) turnedIn[e.id] = Math.max(turnedIn[e.id]||0, (e.t||0)*1000);
     const r = {c, done:[], active:[], abandoned:[], unknown:0, ready:0};
     const ts = gUpdated || Date.now();
     for (const id of completed) {
@@ -684,9 +748,15 @@ function applySync(sv){
       if (q.complete) { p[id].rdy = 1; r.ready++; } else delete p[id].rdy;
       if (q.failed) p[id].fail = 1; else delete p[id].fail;
     }
+    for (const [sid, tIn] of Object.entries(turnedIn)) {
+      const id = +sid; if (!Q[id] || !freq(id) || log.has(id)) continue;
+      if (!(p[id]?.s === "d" && (p[id].t||0) >= tIn)) { p[id] = {...(p[id]||{}), s:"d", t:tIn, g:1}; r.done.push(id); }
+      delete p[id].rdy; delete p[id].fail; delete p[id].ab;
+    }
     for (const [sid, e] of Object.entries(p)) {
       const id = +sid;
       if (e.s === "a" && !log.has(id) && !completed.has(id)) {
+        if (turnedIn[id] && turnedIn[id] >= (e.t||0) - 60e3) { e.s = "d"; e.t = turnedIn[id]; delete e.rdy; delete e.fail; r.done.push(id); continue; }
         delete e.s; delete e.rdy; delete e.fail; e.ab = ts; e.t = ts; r.abandoned.push(id);
       }
     }
@@ -822,19 +892,55 @@ document.addEventListener("pointerdown", reconnectOnFirstClick, true);
 
 // ---------- wiring ----------
 let view = "list";
+// ---------- sortowanie (osobne opcje dla list i dla stref) ----------
+const SORTS = {
+  list: [["lvl","Poziom"],["name","Nazwa"],["zone","Strefa"],["chain","Łańcuch"],["id","ID"]],
+  zones: [["lvl","Poziom strefy"],["name","Nazwa"],["pdesc","Postęp – najwyższy"],["pasc","Postęp – najniższy"],["avail","Najwięcej dostępnych"],["left","Najwięcej do zrobienia"]],
+};
+const sortKind = () => view === "zones" ? "zones" : "list";
+function fillSort(){
+  const k = sortKind(), cur = S.sorts?.[k];
+  F.sort.innerHTML = SORTS[k].map(([v,n]) => `<option value="${v}">${n}</option>`).join("");
+  F.sort.value = SORTS[k].some(([v]) => v===cur) ? cur : SORTS[k][0][0];
+  $("#sort-scope").textContent = k === "zones" ? "(strefy)" : "(lista)";
+}
+
+// ---------- reset filtrów: domyślnie „wszystko” ----------
+const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false};
+const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"]};
+const fval = k => F[k].type === "checkbox" ? F[k].checked : F[k].value;
+const fset = (k, v) => { if (F[k].type === "checkbox") F[k].checked = v; else F[k].value = v; };
+const isDefault = g => FKEYS[g].every(k => fval(k) === FDEF[k]);
+function updateResetButtons(){
+  for (const b of document.querySelectorAll(".rst[data-reset]")) b.classList.toggle("on", !isDefault(b.dataset.reset));
+  $("#f-resetall").disabled = Object.keys(FKEYS).every(isDefault);
+}
+function resetFilters(groups){
+  for (const g of groups) for (const k of FKEYS[g]) fset(k, FDEF[k]);
+  shown = 200; refresh();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest(".rst[data-reset]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); resetFilters([b.dataset.reset]);
+}, true);
+$("#f-resetall").onclick = () => resetFilters(Object.keys(FKEYS));
+
 function refresh(keepScroll){
   computeReps();
-  if (view==="list") renderList(keepScroll); else renderZones();
-  renderDetail(); renderStats();
-  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, sort:F.sort.value, view};
+  if (view==="zones") renderZones(); else renderList(keepScroll);
+  renderDetail(); renderStats(); updateResetButtons();
+  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, view};
   save();
 }
 function setView(v){
   view = v;
-  $("#tab-list").classList.toggle("on", v==="list"); $("#tab-zones").classList.toggle("on", v==="zones");
-  $("#list").style.display = v==="list" ? "" : "none";
-  $("#detail").style.display = v==="list" ? "" : "none";
-  $("#zones").style.display = v==="zones" ? "block" : "none";
+  for (const [t, name] of [["#tab-list","list"],["#tab-zones","zones"],["#tab-daily","daily"]]) $(t).classList.toggle("on", v===name);
+  const isList = v !== "zones";
+  $("#list").style.display = isList ? "" : "none";
+  $("#detail").style.display = isList ? "" : "none";
+  $("#zones").style.display = isList ? "none" : "block";
+  fillSort();
+  if (selected != null && Q[selected] && (freq(selected) > 0) !== (v === "daily")) selected = null;
   refresh();
 }
 function select(id){
@@ -846,13 +952,15 @@ function select(id){
 
 $("#tab-list").onclick = () => setView("list");
 $("#tab-zones").onclick = () => setView("zones");
+$("#tab-daily").onclick = () => setView("daily");
 $("#btn-filters").onclick = () => $("#filters").classList.toggle("open");
 $("#charsel").onchange = e => { S.active = e.target.value; save(); refresh(); };
 $("#charedit").onclick = () => char() ? openCharDialog(true) : openCharDialog(false);
 $("#charnew").onclick = () => openCharDialog(false);
 $("#f-lvlchar").onclick = () => { const c=char(); if (!c) return; F.min.value=Math.max(1,c.level-3); F.max.value=Math.min(60,c.level+4); shown=200; refresh(); };
 let tmr; F.q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(()=>{ shown=200; refresh(); }, 120); };
-for (const k of ["status","zone","min","max","mine","nw","rep","chain","sort"]) F[k].onchange = () => { shown=200; refresh(); };
+for (const k of ["status","zone","min","max","mine","nw","rep","chain"]) F[k].onchange = () => { shown=200; refresh(); };
+F.sort.onchange = () => { (S.sorts ||= {})[sortKind()] = F.sort.value; shown=200; refresh(); };
 
 $("#list").addEventListener("click", e => {
   const cb = e.target.closest("[data-done]");
@@ -862,6 +970,10 @@ $("#list").addEventListener("click", e => {
 });
 $("#detail").addEventListener("click", e => {
   const b = e.target.closest("[data-set]"); if (b) { setStatus(selected, b.dataset.set); return; }
+  const fb = e.target.closest("[data-freq]");
+  if (fb) { const f = +fb.dataset.freq; S.freq ||= {}; S.freqSrc ||= {};
+    for (const m of grp(selected) || [selected]) { S.freq[m] = f; S.freqSrc[m] = "m"; }
+    save(); refresh(true); return; }
   const l = e.target.closest("[data-q]"); if (l) select(+l.dataset.q);
 });
 $("#detail").addEventListener("input", e => {
@@ -877,7 +989,7 @@ $("#zones").addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.target.matches("input,textarea,select") || document.querySelector("dialog[open]")) { if (e.key==="Escape") e.target.blur(); return; }
   if (e.key==="/") { e.preventDefault(); F.q.focus(); F.q.select(); return; }
-  if (view!=="list") return;
+  if (view==="zones") return;
   const i = current.indexOf(selected);
   if (e.key==="j"||e.key==="ArrowDown") { e.preventDefault(); const n=current[Math.min(current.length-1,i+1)]; if (n!=null) { if (current.indexOf(n)>=shown) { shown+=300; renderList(true); } select(n); } }
   else if (e.key==="k"||e.key==="ArrowUp") { e.preventDefault(); const n=current[Math.max(0,i-1)]; if (n!=null) select(n); }
@@ -892,7 +1004,8 @@ if (matchMedia("(max-width:700px)").matches) $("#btn-filters").style.display="";
 buildZoneSelect();
 const u = S.ui||{};
 if (u.status) F.status.value=u.status; if (u.zone!=null) F.zone.value=u.zone; if (u.min) F.min.value=u.min; if (u.max) F.max.value=u.max;
-if (u.mine!=null) F.mine.checked=u.mine; if (u.nw) F.nw.checked=u.nw; if (u.rep) F.rep.checked=u.rep; if (u.chain) F.chain.checked=u.chain; if (u.sort) F.sort.value=u.sort;
+if (u.mine!=null) F.mine.checked=u.mine; if (u.nw) F.nw.checked=u.nw; if (u.rep) F.rep.checked=u.rep; if (u.chain) F.chain.checked=u.chain;
+if (u.sort && !S.sorts) S.sorts = {list:u.sort};
 $("#dbinfo").textContent = `Baza: ${DB.meta.quests} questów · ${DB.meta.source}${DB.meta.questiedb?" @ "+DB.meta.questiedb:""}`;
 renderChars();
 setView(u.view||"list");

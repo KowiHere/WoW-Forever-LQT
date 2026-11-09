@@ -36,7 +36,8 @@ local reloaded = false
 function ReloadUI() reloaded = true end
 
 local completed = { [92460] = true, [7] = true }
-local log = {} -- ordered list of {id,title,level,complete}
+local log = {} -- ordered list of {id,title,level,complete,freq}
+C_DateAndTime = { GetSecondsUntilDailyReset = function() return 3600 end, GetSecondsUntilWeeklyReset = function() return 86400 end }
 local titles = { [92461] = "Harmony in Balance", [92462] = "Infestation Investigation", [92463] = "The Cirrusfly Queen" }
 C_QuestLog = {
     GetAllCompletedQuestIDs = function() local r = {}; for id in pairs(completed) do r[#r + 1] = id end; return r end,
@@ -45,7 +46,7 @@ C_QuestLog = {
     GetInfo = function(i)
         if i == 1 then return { isHeader = true, title = "Zephras Isle" } end
         local q = log[i - 1]; if not q then return nil end
-        return { isHeader = false, questID = q.id, title = q.title, level = q.level }
+        return { isHeader = false, questID = q.id, title = q.title, level = q.level, frequency = q.freq or 0 }
     end,
     IsComplete = function(id) for _, q in ipairs(log) do if q.id == id then return q.complete end end return false end,
     IsFailed = function() return false end,
@@ -70,6 +71,7 @@ remove(92463); runTimers()                                            -- abandon
 level = 2; fire("PLAYER_LEVEL_UP", 2)
 log[1] = log[1] -- 92462 still in log; mark it ready before logout
 log[1].complete = true
+log[1].freq = 1 -- pretend it is a daily quest
 fire("PLAYER_LOGOUT")
 assert(next(SlashCmdList) == nil, "no slash commands")
 assert(#chat == 0, "addon must stay silent")
@@ -79,6 +81,9 @@ assert(not registered.QUEST_LOG_UPDATE, "QUEST_LOG_UPDATE must not be used")
 local c = FQTSyncDB.chars["Aerin-Forever PvE"]
 assert(c and c.raceID == 95 and c.classFile == "MAGE" and c.level == 2, "char data")
 assert(#c.questLog == 1 and c.questLog[1].id == 92462 and c.questLog[1].complete == true, "quest log")
+assert(c.questLog[1].freq == 1, "daily frequency recorded")
+assert(FQTSyncDB.freq[92462] == 1, "frequency remembered across snapshots")
+assert(FQTSyncDB.dailyReset == c.updated + 3600 and FQTSyncDB.weeklyReset == c.updated + 86400, "reset times")
 local done = {}; for _, id in ipairs(c.completed) do done[id] = true end
 assert(done[92461] and done[92460] and done[7], "completed")
 local kinds = {}
