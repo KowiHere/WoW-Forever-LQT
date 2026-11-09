@@ -1,0 +1,86 @@
+# WoW Forever LQT – Local Quest Tracker
+
+Osobisty tracker questów do **World of Warcraft: Forever**. Składa się z dwóch części:
+
+- **`wow-forever-tracker.html`**: jeden plik HTML, który działa offline i ma wbudowaną bazę questów.
+- **Addon `ForeverQuestSync`**: lekki addon do gry, który zapisuje postęp postaci, żeby tracker mógł go wczytać.
+
+> Nieoficjalny projekt fanowski, niezwiązany z Blizzard Entertainment. World of Warcraft i WoW są znakami
+> towarowymi Blizzard Entertainment, Inc.
+
+## Dlaczego ten projekt?
+Wiem, że istnieją sprawdzone addony do questów. W moim przypadku nie dawały tego, czego potrzebowałem. Albo takiego
+rozwiązania jeszcze nie ma, albo wsparcie dla WoW: Forever (np. w CurseForge) jest jeszcze niepełne. Postanowiłem więc
+zrobić to sobie sam, z pomocą AI („vibe coding”).
+
+Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, bez gwarancji i bez obietnicy wsparcia.
+
+## Funkcje
+- Baza ok. 4900 questów WoW: Forever, w tym nowa zawartość Forever (np. Zephras Isle).
+- Postacie z rasą, klasą i poziomem. Filtr **„Dostępne teraz”** pokazuje questy, które postać może wziąć od razu.
+- Statusy: w toku, ukończony, pominięty. Do tego notatki.
+- **Łańcuchy questów** (⛓ krok/długość) z listą kroków i postępem.
+- **Warianty** tego samego questa w wielu miejscach (📍) zwinięte do jednego wiersza.
+- Widok **Strefy** z paskami postępu.
+- **Synchronizacja z grą** przez addon: przyjęte, oddane, porzucone questy i „cele wykonane – do oddania”.
+- Kopia zapasowa postępu (eksport i import JSON).
+
+## Szybki start
+1. Pobierz `wow-forever-tracker.html` i zapisz go w stałym miejscu. Postęp jest przypisany do ścieżki pliku.
+2. Otwórz go w Chrome lub Edge. Inne przeglądarki też działają, ale bez automatycznego odświeżania.
+3. Opcjonalnie: synchronizacja z grą, opisana poniżej.
+
+## Synchronizacja z grą (addon)
+1. Skopiuj folder `addon/ForeverQuestSync` do `<folder WoW: Forever>\Interface\AddOns\`.
+   Jeśli gra oznaczy addon jako nieaktualny, włącz „Load out of date AddOns”.
+2. Graj normalnie. Addon nie ma komend ani okienek i nie obciąża gry. Działa tylko przy wejściu do gry, przyjęciu,
+   oddaniu i usunięciu questa, awansie i wylogowaniu.
+3. Gra zapisuje dane przy wylogowaniu, zmianie postaci, wyjściu z gry i przy `/reload` (komenda gry).
+4. W trackerze kliknij **Gra → Połącz z plikiem** i wskaż
+   `<folder WoW: Forever>\WTF\Account\<KONTO>\SavedVariables\ForeverQuestSync.lua`.
+   W Chrome i Edge wybierz „Zezwalaj przy każdej wizycie”, żeby tracker sam odświeżał dane.
+
+Dane z gry mają pierwszeństwo przed bazą. Questy, które baza przypisuje innej rasie lub klasie (np. tylko Skyborne),
+nie są usuwane, tylko ukrywane filtrem. Jeśli gra pokaże taki quest, tracker go uwzględni.
+
+## Jak to działa
+- **Dane:** `tools/build_db.py` czyta pliki Lua z [QuestieDB](https://github.com/Questie/QuestieDB) (wariant Forever)
+  jako dane, bez wykonywania kodu. Składa je w kolejności: baza Era → poprawki → delta Forever → trace'y → poprawki Forever.
+  Na koniec usuwa questy z czarnej listy [Questie](https://github.com/Questie/Questie).
+- **Łańcuchy:** `tools/chains.py` łączy questy po wymaganiach i polu „następny w łańcuchu”. Warianty o tej samej nazwie
+  liczą się jako jeden krok. Lista „ukończ dowolny quest startowy” to warunek, a nie ogniwo łańcucha.
+- **Warianty:** questy o tej samej nazwie, które wzajemnie się wykluczają, są pokazywane jako jeden wiersz.
+  Główny wariant to ten pasujący do rasy i poziomu postaci.
+
+### Odświeżenie bazy
+```bash
+git clone --depth 1 https://github.com/Questie/QuestieDB qdb
+git clone --depth 1 https://github.com/Questie/Questie questie
+python3 -I tools/build_db.py qdb data/forever-db.json questie "$(git -C qdb log -1 --format='%h %cs')"
+python3 tools/build_html.py   # uruchamia też tools/chains.py
+```
+
+### Test addonu (symulowane API gry)
+```bash
+lua5.1 tools/test_addon.lua /tmp/ForeverQuestSync.lua
+```
+
+## Prywatność (dla osób rozwijających projekt)
+Repo nie może zawierać danych gracza. Pilnują tego trzy warstwy:
+1. `.gitignore` pomija pliki SavedVariables, folder `WTF`, kopie postępu (`wow-forever-postep-*.json`), zrzuty ekranu i archiwa.
+2. Hak `pre-commit` (`tools/privacy_check.py`) blokuje commit, jeśli w zmianach jest adres e-mail, ścieżka z dysku,
+   folder konta Battle.net, zawartość SavedVariables albo wzorzec z lokalnego pliku `.privacy-patterns.local`
+   (jeden regex na linię; plik nie trafia do repo). Włączenie po sklonowaniu:
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+3. Ręczne sprawdzenie całego repo: `python3 tools/privacy_check.py --all`.
+
+Nie wrzucaj do zgłoszeń plików SavedVariables ani zrzutów ekranu z imieniem postaci.
+
+## Licencja i źródła
+- Kod projektu: [GPLv3](LICENSE.md).
+- Dane questów pochodzą z [QuestieDB](https://github.com/Questie/QuestieDB) i [Questie](https://github.com/Questie/Questie),
+  dzięki ich autorom i społeczności. Ich licencja obejmuje GPLv3 dla nowszego wkładu, a starsze dane mają status niejasny
+  (szczegóły w `LICENSE.md` QuestieDB). Projekt jest niekomercyjny. Na prośbę autorów danych usunę je z repozytorium.
+- Linki do questów prowadzą do [Wowhead](https://www.wowhead.com/forever).

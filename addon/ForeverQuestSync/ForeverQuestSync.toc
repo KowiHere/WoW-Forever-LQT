@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Forever Quest Sync
+## Notes: Zapisuje postać, dziennik questów i ukończone questy dla osobistego trackera (wow-forever-tracker.html).
+## Author: wow-forever-tracker
+## Version: 1.1.0
+## SavedVariables: FQTSyncDB
+
+ForeverQuestSync.lua

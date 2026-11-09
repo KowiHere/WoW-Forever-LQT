@@ -1,0 +1,18 @@
+# --- Prywatność: nigdy nie commitujemy danych z gry ani kopii postępu ---
+# Pliki SavedVariables (dane postaci) i cały folder WTF
+WTF/
+**/SavedVariables/
+ForeverQuestSync.lua
+!addon/ForeverQuestSync/ForeverQuestSync.lua
+*.lua.bak
+# Kopie postępu eksportowane z trackera (przycisk 💾)
+wow-forever-postep-*.json
+# Lokalne wzorce prywatności (Twoje dane do wykrywania – zostają tylko lokalnie)
+.privacy-patterns.local
+# Zrzuty ekranu, archiwa do wysyłki, pliki systemowe
+*.png
+*.jpg
+*.zip
+.DS_Store
+Thumbs.db
+desktop.ini
