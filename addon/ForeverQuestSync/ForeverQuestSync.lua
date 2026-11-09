@@ -70,8 +70,19 @@ local function ScanQuestLog()
             end
         end
     end
+    -- Nagrody z gry (pieniądze i XP) – tylko nowe API, które przyjmuje ID questa.
+    -- Trwała mapa: questID -> {m = miedziaki, x = XP, l = poziom postaci przy odczycie}
+    local rewards = FQTSyncDB.rewards
+    local level = UnitLevel("player")
     for _, q in ipairs(out) do
         if q.freq then freqs[q.id] = q.freq end
+        if useC then
+            local okM, money = pcall(GetQuestLogRewardMoney, q.id)
+            local okX, xp = pcall(GetQuestLogRewardXP, q.id)
+            money = okM and type(money) == "number" and money > 0 and money or nil
+            xp = okX and type(xp) == "number" and xp > 0 and xp or nil
+            if money or xp then rewards[q.id] = { m = money, x = xp, l = level } end
+        end
     end
     return out
 end
@@ -125,6 +136,7 @@ local handlers = {
         FQTSyncDB = FQTSyncDB or {}
         FQTSyncDB.chars = FQTSyncDB.chars or {}
         FQTSyncDB.freq = FQTSyncDB.freq or {}
+        FQTSyncDB.rewards = FQTSyncDB.rewards or {}
         FQTSyncDB.v = 3
     end,
     PLAYER_ENTERING_WORLD = function()

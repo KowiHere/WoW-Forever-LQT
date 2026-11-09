@@ -33,7 +33,7 @@ aside .row{display:flex;gap:6px;align-items:center}
 aside .check{display:flex;gap:6px;align-items:center;color:var(--text);text-transform:none;letter-spacing:0;font-size:14px;margin:6px 0}
 #stats{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 #list{padding:0}
-.qrow{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid #251f17;cursor:pointer}
+.qrow{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid #251f17;cursor:pointer}
 .qrow:hover{background:#1f1a12}
 .qrow.sel{background:#2b2314}
 .qrow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -102,12 +102,35 @@ aside .check .rst{margin-left:auto;float:none}
 .pill.dly{border-color:var(--blue);color:var(--blue)}
 .freqbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .freqbar button{padding:2px 8px;font-size:12px}.freqbar button.on{border-color:var(--blue);color:var(--blue)}
+.rwd{display:flex;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap;font-size:12px;color:var(--muted)}
+.rwd .xp{color:#b48ce8}.rwd .money{color:#e3c35a}.rwd .rp{color:#7fc4a0}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;background:#2a2318;border:1px solid #4a3d29;font-size:11px;line-height:1;cursor:help;text-decoration:none;color:inherit}
+.ico.fit{border-color:var(--green)}.ico.nofit{opacity:.55}
+.ico svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.ico.k-weapon{color:#e0a050}.ico.k-armor{color:#8fb3d9}.ico.k-jewel{color:#c99bf0}.ico.k-potion{color:#7fc4a0}.ico.k-other{color:#b9ab8c}
+a.ico.wh-ok .emo{display:none}a.ico.wh-ok{background:none;border:none;width:auto;height:auto}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#0d0b08;border:1px solid var(--gold);border-radius:6px;padding:6px 9px;font-size:12px;max-width:280px;box-shadow:0 6px 18px #000c}
+#tip b{color:var(--text)}#tip .ok{color:var(--green)}#tip .no{color:var(--red)}
+.rewards li{display:flex;gap:6px;align-items:center}
 kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
 @media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)} #detail{position:fixed;inset:56px 0 0 auto;width:min(440px,100%);display:none;z-index:5;box-shadow:-8px 0 20px #0008} #detail.open{display:block} #zones{grid-column:2/3}}
 @media (max-width:700px){main{grid-template-columns:1fr} aside{display:none} aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:6} #zones{grid-column:1/2}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-weapon" viewBox="0 0 16 16"><path d="M13.5 2.5 6 10M4.5 8.5l3 3M3 13l2.2-2.2M13.5 2.5l-2.6.6M13.5 2.5l-.6 2.6"/></symbol>
+    <symbol id="i-armor" viewBox="0 0 16 16"><path d="M8 2 13 4v4c0 3-2.5 5-5 6-2.5-1-5-3-5-6V4z"/></symbol>
+    <symbol id="i-jewel" viewBox="0 0 16 16"><circle cx="8" cy="10" r="3.6"/><path d="M6.2 4 8 2.2 9.8 4 8 5.8z"/></symbol>
+    <symbol id="i-potion" viewBox="0 0 16 16"><path d="M6 2h4M7 2v4l-3 5.5A1.8 1.8 0 0 0 5.6 14h4.8a1.8 1.8 0 0 0 1.6-2.5L9 6V2M5 10h6"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 16 16"><path d="M4 6h8l1 8H3zM6 6V4.5a2 2 0 0 1 4 0V6"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 16 16"><path d="M4 2.5h8v11H4zM6 5.5h4M6 8h4M6 10.5h2.5"/></symbol>
+    <symbol id="i-mat" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M4 6.5c3 1 5 2 8 3.5M5 11c2-1 4-1 6-.5"/></symbol>
+    <symbol id="i-bow" viewBox="0 0 16 16"><path d="M5 2c7 2 7 10 0 12M5 2v12M5 8h8M11 6l2 2-2 2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 16 16"><path d="M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6"/></symbol>
+  </defs>
+</svg>
 <header>
   <h1 title="Local Quest Tracker">⚔ WoW Forever LQT</h1>
   <div class="tabs">
@@ -152,12 +175,28 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <label class="check"><input type="checkbox" id="f-new"> Tylko nowe questy Forever <button class="rst" data-reset="nw" title="Wyłącz">↺</button></label>
     <label class="check"><input type="checkbox" id="f-rep"> Ukryj powtarzalne <button class="rst" data-reset="rep" title="Wyłącz">↺</button></label>
     <label class="check"><input type="checkbox" id="f-chain"> Tylko łańcuchy questów ⛓ <button class="rst" data-reset="chain" title="Wyłącz">↺</button></label>
+    <label>Nagroda <button class="rst" data-reset="reward" title="Wróć do „Wszystkie”">↺</button></label>
+    <select id="f-reward">
+      <option value="">Wszystkie</option>
+      <option value="item">Z przedmiotem</option>
+      <option value="fit">Przedmiot dla mojej klasy</option>
+      <option value="weapon">Broń</option>
+      <option value="armor">Zbroja / tarcza</option>
+      <option value="jewel">Biżuteria i inne do założenia</option>
+      <option value="other">Mikstury, torby, materiały, przepisy</option>
+      <option value="xp">Z doświadczeniem (XP)</option>
+      <option value="money">Z pieniędzmi (znane z gry)</option>
+      <option value="rep">Z reputacją</option>
+      <option value="none">Bez znanej nagrody</option>
+    </select>
+    <select id="f-faction" style="margin-top:6px" hidden></select>
     <label>Sortuj <span class="meta" id="sort-scope" style="text-transform:none;letter-spacing:0"></span></label>
     <select id="f-sort"></select>
     <div id="stats"></div>
     <p class="hint" style="margin-top:14px"><kbd>/</kbd> szukaj · <kbd>j</kbd>/<kbd>k</kbd> nawigacja · <kbd>d</kbd> ukończ · <kbd>a</kbd> w toku · <kbd>x</kbd> pomiń</p>
     <p class="hint">🔗 = postać połączona z grą (przycisk „Gra” u góry) · ⛓ X/Y = krok X łańcucha questów o długości Y · <span class="dq">!</span> = quest dzienny/tygodniowy (zakładka Daily)</p>
     <p class="hint"><b>Komendy w grze:</b> addon nie ma własnych komend. Opcjonalnie <code>/reload</code> (komenda samej gry) zapisuje dane bez wylogowania.</p>
+    <label class="check" title="Ładuje oficjalny skrypt podpowiedzi Wowhead w Twojej przeglądarce (wymaga internetu). Wowhead widzi wtedy, które przedmioty oglądasz."><input type="checkbox" id="opt-wh"> Ikony i dymki z Wowhead (online)</label>
     <p class="hint" id="dbinfo"></p>
   </aside>
   <section id="list"></section>
@@ -213,6 +252,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
   <div class="dlgbtns"><button id="sync-close">Zamknij</button></div>
 </dialog>
 
+<div id="tip" hidden></div>
 <script id="db" type="application/json">__DB_JSON__</script>
 <script>
 "use strict";
@@ -254,6 +294,106 @@ DB.chains ||= {};
 const CHAIN = {};
 for (const id of IDS) if (Q[id].ch) (CHAIN[Q[id].ch] ||= []).push(id);
 const chainPill = id => { const q = Q[id], ch = q.ch && DB.chains[q.ch]; return ch ? `<span class="pill ch" title="Łańcuch: ${esc(ch.n)} – krok ${q.st} z ${ch.len}">⛓ ${q.st}/${ch.len}</span>` : ""; };
+
+// ---------- nagrody ----------
+const ITEM_CLASS = {0:["🧪","Konsumpcyjne"],1:["👜","Torba"],2:["⚔️","Broń"],4:["🛡️","Zbroja"],5:["🔮","Reagent"],6:["➶","Amunicja"],7:["🧶","Materiał"],9:["📜","Przepis"],11:["🏹","Kołczan"],12:["📦","Przedmiot questowy"],13:["🔑","Klucz"],15:["📦","Różne"]};
+const ARMOR_SUB = {0:"biżuteria / inne",1:"tkanina",2:"skóra",3:"kolczuga",4:"płyta",6:"tarcza",7:"libram",8:"idol",9:"totem"};
+const WEAPON_SUB = {0:"topór 1H",1:"topór 2H",2:"łuk",3:"broń palna",4:"buława 1H",5:"buława 2H",6:"broń drzewcowa",7:"miecz 1H",8:"miecz 2H",10:"kostur",13:"broń pięściowa",14:"różne",15:"sztylet",16:"broń miotana",18:"kusza",19:"różdżka",20:"wędka"};
+// Biegłości klas w Classic (zbroja: podklasa, broń: podklasa); kolczuga/płyta od 40. poziomu
+const PROF = {
+  "Wojownik":{a:[1,2,3,4,6],w:[0,1,2,3,4,5,6,7,8,10,13,15,16,18],l40:4},
+  "Paladyn":{a:[1,2,3,4,6,7],w:[0,1,4,5,6,7,8],l40:4},
+  "Łowca":{a:[1,2,3],w:[0,1,2,3,6,7,8,10,13,15,16,18],l40:3},
+  "Łotrzyk":{a:[1,2],w:[2,3,4,7,13,15,16,18]},
+  "Kapłan":{a:[1],w:[4,10,15,19]},
+  "Szaman":{a:[1,2,3,6,9],w:[0,1,4,5,10,13,15],l40:3},
+  "Mag":{a:[1],w:[7,10,15,19]},
+  "Czarnoksiężnik":{a:[1],w:[7,10,15,19]},
+  "Druid":{a:[1,2,8],w:[4,5,10,13,15]},
+};
+const isGear = it => it && (it.c === 2 || it.c === 4);
+function itemFit(it, c){ // true / false / null (nie dotyczy)
+  if (!isGear(it) || !c) return null;
+  const pr = PROF[c.cls]; if (!pr) return null;
+  if (it.c === 4) return it.sc === 0 || pr.a.includes(it.sc);
+  return it.sc === 14 || it.sc === 20 || pr.w.includes(it.sc);
+}
+function itemKind(it){
+  if (!it) return "Przedmiot";
+  const base = (ITEM_CLASS[it.c]||["",""])[1] || "Przedmiot";
+  if (it.c === 4 && ARMOR_SUB[it.sc]) return "Zbroja – " + ARMOR_SUB[it.sc];
+  if (it.c === 2 && WEAPON_SUB[it.sc]) return "Broń – " + WEAPON_SUB[it.sc];
+  return base;
+}
+// Ikona (symbol SVG) i kolor według typu przedmiotu
+function itemIcon(it){
+  const c = it?.c, sc = it?.sc;
+  if (c === 2) return [[2,3,16,18].includes(sc) ? "bow" : "weapon", "weapon"];
+  if (c === 4) return sc === 0 ? ["jewel","jewel"] : ["armor","armor"];
+  if (c === 0 || c === 5) return ["potion","potion"];
+  if (c === 1 || c === 11) return ["bag","other"];
+  if (c === 9) return ["scroll","other"];
+  if (c === 7) return ["mat","other"];
+  if (c === 6) return ["bow","other"];
+  return ["box","other"];
+}
+const itemEmoji = it => { const [sym] = itemIcon(it); return `<svg><use href="#i-${sym}"/></svg>`; };
+const itemKindClass = it => "k-" + itemIcon(it)[1];
+// XP jak w Questie (cmangos): mnożnik zależy od różnicy poziomów, zaokrąglenie do 5/10/25/50; na 60. poziomie 0
+function xpFor(id, c){
+  const x = Q[id].xp;
+  if (x && x.length === 2 && x[0] > 0 && x[1] > 0) {
+    if (!c) return {v:x[1], base:true};
+    if (c.level >= 60) return {v:0, max:true};
+    let v = x[1] * Math.min(10, Math.max(1, 2*(x[0]-c.level)+20)) / 10;
+    v = v <= 100 ? 5*Math.floor((v+2)/5) : v <= 500 ? 10*Math.floor((v+5)/10) : v <= 1000 ? 25*Math.floor((v+12)/25) : 50*Math.floor((v+25)/50);
+    return {v};
+  }
+  const g = S.rew?.[id];
+  if (g?.x) return {v:g.x, game:true, at:g.l};
+  return null;
+}
+const moneyOf = id => S.rew?.[id]?.m || 0;
+function fmtMoney(cp){
+  const g = Math.floor(cp/10000), sl = Math.floor(cp%10000/100), c = cp%100;
+  return [g?g+"g":"", sl?sl+"s":"", c||(!g&&!sl)?c+"c":""].filter(Boolean).join(" ");
+}
+const fmtNum = n => n.toLocaleString("pl-PL");
+function rewardIcons(id, c){
+  return (Q[id].rw||[]).map(iid => {
+    const it = DB.items[iid], fit = itemFit(it, c);
+    const cls = "ico " + itemKindClass(it) + (fit===true?" fit":fit===false?" nofit":"");
+    const inner = `<span class="emo">${itemEmoji(it)}</span>`;
+    return S.wh
+      ? `<a class="${cls} whi" href="https://www.wowhead.com/forever/item=${iid}" target="_blank" rel="noopener" data-wowhead="item=${iid}&domain=forever" data-item="${iid}">${inner}</a>`
+      : `<span class="${cls}" data-item="${iid}">${inner}</span>`;
+  }).join("");
+}
+function rewardCell(id, c){
+  const x = xpFor(id, c), m = moneyOf(id), rp = Q[id].rep||[], parts = [];
+  if (x && x.v) parts.push(`<span class="xp" title="${x.game?`XP z gry (przy ${x.at}. poziomie)`:x.base?"Bazowe XP":"XP dla Twojego poziomu"}">${x.game?"~":""}${fmtNum(x.v)} XP</span>`);
+  if (m) parts.push(`<span class="money" title="Pieniądze (z gry)">${fmtMoney(m)}</span>`);
+  if (rp.length) { const best = rp.slice().sort((a,b)=>b[1]-a[1])[0]; parts.push(`<span class="rp" title="${esc(rp.map(([f,v])=>factionName(f)+": "+(v>0?"+":"")+v).join(" · "))}">★${rp.length>1?"×"+rp.length:" "+(best[1]>0?"+":"")+best[1]}</span>`); }
+  const icons = rewardIcons(id, c);
+  return `<div class="rwd">${parts.join("")}${icons}</div>`;
+}
+function matchesReward(id, c){
+  const f = F.reward.value; if (!f) return true;
+  const q = Q[id], items = (q.rw||[]).map(i=>DB.items[i]).filter(Boolean);
+  switch (f) {
+    case "item": return items.length > 0;
+    case "fit": return items.some(it => itemFit(it, c) === true);
+    case "weapon": return items.some(it => it.c === 2);
+    case "armor": return items.some(it => it.c === 4 && it.sc !== 0);
+    case "jewel": return items.some(it => it.c === 4 && it.sc === 0);
+    case "other": return items.some(it => !isGear(it));
+    case "xp": { const x = xpFor(id, c); return !!(x && x.v); }
+    case "money": return moneyOf(id) > 0;
+    case "rep": return (q.rep||[]).some(([fa,v]) => v > 0 && (!F.faction.value || String(fa) === F.faction.value));
+    case "none": { const x = xpFor(id, c); return !items.length && !(q.rep||[]).length && !(x && x.v) && !moneyOf(id); }
+  }
+  return true;
+}
 
 // search haystack
 const HAY = {};
@@ -380,7 +520,7 @@ function lvlColor(lvl, c){
 
 // ---------- UI: filters ----------
 const $ = s => document.querySelector(s);
-const F = {q:$("#q"), status:$("#f-status"), zone:$("#f-zone"), min:$("#f-min"), max:$("#f-max"), mine:$("#f-mine"), nw:$("#f-new"), rep:$("#f-rep"), chain:$("#f-chain"), sort:$("#f-sort")};
+const F = {q:$("#q"), status:$("#f-status"), zone:$("#f-zone"), min:$("#f-min"), max:$("#f-max"), mine:$("#f-mine"), nw:$("#f-new"), rep:$("#f-rep"), chain:$("#f-chain"), reward:$("#f-reward"), faction:$("#f-faction"), sort:$("#f-sort")};
 
 function buildZoneSelect(){
   const counts = {};
@@ -412,6 +552,7 @@ function filtered(){
     if (F.nw.checked && !isNew(id)) continue;
     if (F.rep.checked && (q.flags & 1)) continue;
     if (F.chain.checked && !q.ch) continue;
+    if (F.reward.value && !matchesReward(id, c)) continue;
     const ss = gSt(id);
     if (s==="avail" && !available(id,c)) continue;
     if (s==="todo" && (ss==="d"||ss==="x")) continue;
@@ -425,6 +566,7 @@ function filtered(){
   if (sort==="lvl") out.sort(byLvl);
   else if (sort==="name") out.sort((a,b)=>Q[a].n.localeCompare(Q[b].n));
   else if (sort==="chain") out.sort((a,b)=>(!Q[a].ch)-(!Q[b].ch) || (Q[a].ch? DB.chains[Q[a].ch].n.localeCompare(DB.chains[Q[b].ch].n) || Q[a].ch-Q[b].ch || Q[a].st-Q[b].st : 0) || byLvl(a,b));
+  else if (sort==="xp") { const xv = i => xpFor(i, c)?.v || 0; out.sort((a,b)=>xv(b)-xv(a) || byLvl(a,b)); }
   else if (sort==="zone") out.sort((a,b)=>zoneName(Q[a].z||0).localeCompare(zoneName(Q[b].z||0)) || byLvl(a,b));
   else out.sort((a,b)=>a-b);
   return out;
@@ -453,6 +595,7 @@ function renderList(keepScroll){
       <span class="lvl ${lvlColor(q.lvl,c)}">${q.lvl||"?"}</span>
       <div style="min-width:0"><div class="nm ${freq(id)?"daily":""}">${freq(id)?`<span class="dq" title="${freq(id)===2?"Quest tygodniowy":"Quest dzienny"}">!</span>`:""}${esc(q.n)} ${chainPill(id)} ${isNew(id)?'<span class="pill new">Forever</span>':""}${q.flags&1?' <span class="pill lk">powt.</span>':""}</div>
       <div class="sub">${esc(zoneName(q.z||0))}${start?" · "+esc(start):""}${g?` · <span title="Ten sam quest u innych NPC – szczegóły w karcie questa">📍 ${g.length} lokalizacji</span>`:""}</div></div>
+      ${rewardCell(id, c)}
       ${pill}</div>`;
   }).join("");
   L.innerHTML = rows + (current.length>shown?`<button id="more">Pokaż więcej (${current.length-shown})</button>`:"");
@@ -490,6 +633,21 @@ function chainSection(id, c){
     <div class="bar"><i style="width:${mem.length?done*100/mem.length:0}%"></i></div>
     <div class="meta" style="margin:4px 0">${done}/${mem.length} ukończonych${c?" (dla tej postaci)":""}</div>
     <ul class="chainlist">${mem.map(x=>`<li class="${x===id?"cur":""}"><span class="meta">${Q[x].st}.</span> ${qlink(x)}</li>`).join("")}</ul>`;
+}
+function rewardSection(id, c){
+  const q = Q[id], x = xpFor(id, c), m = moneyOf(id), rows = [];
+  if (x) rows.push(`<li><span class="rwd"><span class="xp">${x.game?"~":""}${fmtNum(x.v)} XP</span></span> <span class="meta">${x.max?"– maksymalny poziom, brak XP":x.game?`– z gry, przy ${x.at}. poziomie`:x.base?"– bazowo":`– dla poziomu ${c.level}`}${q.xp?.[1]&&!x.base&&!x.game?` (bazowo ${fmtNum(q.xp[1])} XP)`:""}</span></li>`);
+  if (m) rows.push(`<li><span class="rwd"><span class="money">${fmtMoney(m)}</span></span> <span class="meta">– z gry</span></li>`);
+  for (const [f,v] of q.rep||[]) rows.push(`<li><span class="rwd"><span class="rp">★</span></span> ${esc(factionName(f))}: ${v>0?"+":""}${v}</li>`);
+  for (const iid of q.rw||[]) {
+    const it = DB.items[iid], fit = itemFit(it, c);
+    rows.push(`<li><span class="ico ${itemKindClass(it)}${fit===true?" fit":fit===false?" nofit":""}" data-item="${iid}"><span class="emo">${itemEmoji(it)}</span></span>
+      <a href="https://www.wowhead.com/forever/item=${iid}" target="_blank" rel="noopener"${S.wh?` data-wowhead="item=${iid}&domain=forever"`:""}>${esc(it?.n||("#"+iid))}</a>
+      <span class="meta">${esc(itemKind(it))}${it?.rl?` · wym. poz. ${it.rl}`:""}${fit===true?' · <span style="color:var(--green)">pasuje</span>':fit===false?' · nie dla tej klasy':""}</span></li>`);
+  }
+  if (!rows.length) return "";
+  return `<h3>Nagrody</h3><ul class="rewards" style="list-style:none;padding-left:0">${rows.join("")}</ul>
+    ${(q.rw||[]).length>1?'<div class="hint">Baza nie rozróżnia nagród stałych i „do wyboru” – szczegóły po najechaniu albo na Wowhead.</div>':""}`;
 }
 function renderDetail(){
   const D = $("#detail");
@@ -550,7 +708,7 @@ function renderDetail(){
     ${fol.length||q.next?`<h3>Następne w łańcuchu</h3><ul>${uniqByName([...new Set([...(q.next?[q.next]:[]),...fol])],c).map(x=>`<li>${qlink(x)}</li>`).join("")}</ul>`:""}
     ${q.bc?`<h3>Prowadzi do</h3><ul><li>${qlink(q.bc)}</li></ul>`:""}
     ${(q.excl||[]).filter(x=>VG[x]===undefined||VG[x]!==VG[id]).length&&!blockedBy.length?`<h3>Wyklucza się z</h3><ul>${q.excl.filter(x=>VG[x]===undefined||VG[x]!==VG[id]).map(x=>`<li>${qlink(x)}</li>`).join("")}</ul>`:""}
-    ${q.rep?.length?`<h3>Reputacja</h3><ul>${q.rep.map(([f,v])=>`<li>${esc(factionName(f))}: ${v>0?"+":""}${v}</li>`).join("")}</ul>`:""}
+    ${rewardSection(id, c)}
     <h3>Notatka</h3>
     <textarea id="note" placeholder="Twoje notatki…">${esc(p.note||"")}</textarea>
     <p><a href="https://www.wowhead.com/forever/quest=${id}" target="_blank" rel="noopener">Otwórz na Wowhead ↗</a>
@@ -624,7 +782,7 @@ $("#io-file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { const s = JSON.parse(await f.text()); if (!s.chars || !s.progress) throw 0;
     if (!confirm("Zastąpić obecny postęp danymi z pliku?")) return;
-    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}, freq:s.freq||{}, freqSrc:s.freqSrc||{}, resets:s.resets||{}, sorts:s.sorts||{}}; save(); renderChars(); refresh(); $("#dlg-io").close();
+    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}, freq:s.freq||{}, freqSrc:s.freqSrc||{}, resets:s.resets||{}, sorts:s.sorts||{}, rew:s.rew||{}, wh:!!s.wh}; save(); renderChars(); refresh(); $("#dlg-io").close();
   } catch { alert("Nieprawidłowy plik kopii zapasowej."); }
   e.target.value = "";
 };
@@ -717,6 +875,8 @@ function applySync(sv){
   for (const [qid, f] of Object.entries(db.freq || {})) if (S.freqSrc[qid] !== "m") { S.freq[qid] = +f; S.freqSrc[qid] = "g"; }
   if (db.dailyReset) S.resets.daily = Math.max(S.resets.daily||0, db.dailyReset);
   if (db.weeklyReset) S.resets.weekly = Math.max(S.resets.weekly||0, db.weeklyReset);
+  S.rew ||= {};
+  for (const [qid, r] of Object.entries(db.rewards || {})) if (r && (r.m || r.x)) S.rew[qid] = {m:+r.m||0, x:+r.x||0, l:+r.l||0};
   for (const [key, g] of Object.entries(db.chars)) {
     if (!g || !g.name) continue;
     let c = S.chars.find(x=>x.wowKey===key) || S.chars.find(x=>!x.wowKey && x.name.toLowerCase()===String(g.name).toLowerCase());
@@ -894,7 +1054,7 @@ document.addEventListener("pointerdown", reconnectOnFirstClick, true);
 let view = "list";
 // ---------- sortowanie (osobne opcje dla list i dla stref) ----------
 const SORTS = {
-  list: [["lvl","Poziom"],["name","Nazwa"],["zone","Strefa"],["chain","Łańcuch"],["id","ID"]],
+  list: [["lvl","Poziom"],["name","Nazwa"],["zone","Strefa"],["chain","Łańcuch"],["xp","XP – najwięcej"],["id","ID"]],
   zones: [["lvl","Poziom strefy"],["name","Nazwa"],["pdesc","Postęp – najwyższy"],["pasc","Postęp – najniższy"],["avail","Najwięcej dostępnych"],["left","Najwięcej do zrobienia"]],
 };
 const sortKind = () => view === "zones" ? "zones" : "list";
@@ -906,8 +1066,8 @@ function fillSort(){
 }
 
 // ---------- reset filtrów: domyślnie „wszystko” ----------
-const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false};
-const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"]};
+const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false, reward:"", faction:""};
+const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"], reward:["reward","faction"]};
 const fval = k => F[k].type === "checkbox" ? F[k].checked : F[k].value;
 const fset = (k, v) => { if (F[k].type === "checkbox") F[k].checked = v; else F[k].value = v; };
 const isDefault = g => FKEYS[g].every(k => fval(k) === FDEF[k]);
@@ -926,10 +1086,11 @@ document.addEventListener("click", e => {
 $("#f-resetall").onclick = () => resetFilters(Object.keys(FKEYS));
 
 function refresh(keepScroll){
-  computeReps();
+  computeReps(); setTimeout(whRefresh, 0);
+  F.faction.hidden = F.reward.value !== "rep";
   if (view==="zones") renderZones(); else renderList(keepScroll);
   renderDetail(); renderStats(); updateResetButtons();
-  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, view};
+  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:F.reward.value, faction:F.faction.value, view};
   save();
 }
 function setView(v){
@@ -959,7 +1120,46 @@ $("#charedit").onclick = () => char() ? openCharDialog(true) : openCharDialog(fa
 $("#charnew").onclick = () => openCharDialog(false);
 $("#f-lvlchar").onclick = () => { const c=char(); if (!c) return; F.min.value=Math.max(1,c.level-3); F.max.value=Math.min(60,c.level+4); shown=200; refresh(); };
 let tmr; F.q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(()=>{ shown=200; refresh(); }, 120); };
-for (const k of ["status","zone","min","max","mine","nw","rep","chain"]) F[k].onchange = () => { shown=200; refresh(); };
+for (const k of ["status","zone","min","max","mine","nw","rep","chain","reward","faction"]) F[k].onchange = () => { F.faction.hidden = F.reward.value !== "rep"; shown=200; refresh(); };
+function buildFactionSelect(){
+  const seen = {};
+  for (const id of IDS) for (const [f,v] of Q[id].rep||[]) if (v > 0) seen[f] = (seen[f]||0) + 1;
+  F.faction.innerHTML = `<option value="">Każda frakcja</option>` + Object.keys(seen).sort((a,b)=>factionName(a).localeCompare(factionName(b))).map(f=>`<option value="${f}">${esc(factionName(f))} (${seen[f]})</option>`).join("");
+}
+// ---------- dymki przedmiotów (własne; z Wowhead, gdy włączone i dostępne) ----------
+const tip = $("#tip");
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest("[data-item]");
+  if (!el) { tip.hidden = true; return; }
+  if (el.classList.contains("wh-ok")) { tip.hidden = true; return; }
+  const iid = +el.dataset.item, it = DB.items[iid], fit = itemFit(it, char());
+  tip.innerHTML = `<b>${esc(it?.n||("Przedmiot #"+iid))}</b><br>${esc(itemKind(it))}${it?.il?` · item level ${it.il}`:""}${it?.rl?`<br>Wymagany poziom ${it.rl}`:""}${fit===true?'<br><span class="ok">Pasuje do Twojej klasy</span>':fit===false?'<br><span class="no">Nie dla Twojej klasy</span>':""}${PROF[char()?.cls]?.l40 && it?.c===4 && it?.sc===PROF[char().cls].l40?'<br><span class="meta">Ten typ zbroi od 40. poziomu</span>':""}`;
+  tip.hidden = false;
+  const r = el.getBoundingClientRect();
+  tip.style.left = Math.min(innerWidth - 290, Math.max(4, r.left - 120)) + "px";
+  tip.style.top = (r.bottom + 6 + 120 > innerHeight ? r.top - tip.offsetHeight - 6 : r.bottom + 6) + "px";
+});
+// ---------- oficjalne podpowiedzi Wowhead (opcjonalne, online) ----------
+let whLoaded = false;
+function loadWowhead(){
+  if (whLoaded) return; whLoaded = true;
+  window.whTooltips = {colorLinks: true, iconizeLinks: true, renameLinks: false, iconSize: "tiny"};
+  const sc = document.createElement("script"); sc.src = "https://wow.zamimg.com/js/tooltips.js"; sc.async = true;
+  sc.onload = () => whRefresh(); document.head.appendChild(sc);
+}
+let whTimer = null;
+function whRefresh(){
+  if (!S.wh) return;
+  clearTimeout(whTimer);
+  whTimer = setTimeout(() => {
+    try { window.$WowheadPower?.refreshLinks?.(); } catch {}
+    // Gdy Wowhead wstawi własną ikonę, chowamy zastępczą
+    setTimeout(() => document.querySelectorAll("a.whi").forEach(a => {
+      if ([...a.childNodes].some(n => n.nodeType === 1 && !n.classList.contains("emo"))) a.classList.add("wh-ok");
+    }), 300);
+  }, 150);
+}
+$("#opt-wh").onchange = e => { S.wh = e.target.checked; save(); if (S.wh) loadWowhead(); refresh(true); };
 F.sort.onchange = () => { (S.sorts ||= {})[sortKind()] = F.sort.value; shown=200; refresh(); };
 
 $("#list").addEventListener("click", e => {
@@ -1006,6 +1206,8 @@ const u = S.ui||{};
 if (u.status) F.status.value=u.status; if (u.zone!=null) F.zone.value=u.zone; if (u.min) F.min.value=u.min; if (u.max) F.max.value=u.max;
 if (u.mine!=null) F.mine.checked=u.mine; if (u.nw) F.nw.checked=u.nw; if (u.rep) F.rep.checked=u.rep; if (u.chain) F.chain.checked=u.chain;
 if (u.sort && !S.sorts) S.sorts = {list:u.sort};
+buildFactionSelect(); if (u.reward) F.reward.value = u.reward; if (u.faction) F.faction.value = u.faction; F.faction.hidden = F.reward.value !== "rep";
+$("#opt-wh").checked = !!S.wh; if (S.wh) loadWowhead();
 $("#dbinfo").textContent = `Baza: ${DB.meta.quests} questów · ${DB.meta.source}${DB.meta.questiedb?" @ "+DB.meta.questiedb:""}`;
 renderChars();
 setView(u.view||"list");

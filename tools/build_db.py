@@ -468,6 +468,19 @@ def load_blacklist(questie_root):
     return out
 
 
+def load_quest_xp(root):
+    """QuestieDB support/Forever/QuestXP: {questId: [questLevel, baseXP]} (classic base + traces)."""
+    xp = {}
+    folder = root / "support/Forever/QuestXP"
+    for name in ("xpDB-classic.lua", "xpDB-traces.lua"):
+        f = folder / name
+        if not f.exists():
+            continue
+        for qid, lvl, val in re.findall(r"^\s*(?:QuestXP\.db)?\[(\d+)\]\s*=\s*\{\s*(-?\d+)\s*,\s*(\d+)\s*\}", f.read_text(), re.M):
+            xp[int(qid)] = [int(lvl), int(val)]
+    return xp
+
+
 def main():
     root, out = Path(sys.argv[1]), Path(sys.argv[2])
     blacklist = load_blacklist(sys.argv[3] if len(sys.argv) > 3 else None)
@@ -483,6 +496,14 @@ def main():
     items, ri, _ = load_entity(root, sym, "Item", "classicItemFixes.lua", "foreverBaseItem.lua",
                             "foreverItemTraces.lua", "foreverItemFixes.lua")
     print(json.dumps({"quest": rq, "npc": rn, "object": ro, "item": ri}, indent=1), file=sys.stderr)
+
+    quest_xp = load_quest_xp(root)
+    reward_items = {}
+    for iid, r in items.items():
+        for qid in seq(r.get(6)):
+            if isinstance(qid, int):
+                reward_items.setdefault(qid, []).append(iid)
+    print(f"quest xp entries={len(quest_xp)} quests with item rewards={len(reward_items)}", file=sys.stderr)
 
     zone_names = {}
     for k, v in sym["zoneIDs"].items():
@@ -522,6 +543,8 @@ def main():
             "skill": seq(r.get(18)),
             "bc": r.get(27) or 0,
             "fv": 0 if qid in quest_base else 1,
+            "xp": quest_xp.get(qid, []),
+            "rw": sorted(reward_items.get(qid, [])),
         }
         objs_list = []
         if isinstance(obj, dict):
@@ -547,17 +570,23 @@ def main():
         used_npc.update(rec["sN"] + rec["eN"])
         used_obj.update(rec["sO"] + rec["eO"])
         used_item.update(rec["sI"])
+        used_item.update(rec["rw"])
         rec = {k: v for k, v in rec.items() if v not in (0, [], None)}
         rec["n"] = name
         q_out[qid] = rec
 
-    def ent(db, ids, spawn_idx):
+    def ent(db, ids, spawn_idx, extra=False):
         out = {}
         for i in sorted(x for x in ids if isinstance(x, int)):
             r = db.get(i)
             if not r or not isinstance(r.get(1), str):
                 continue
             e = {"n": r[1]}
+            if extra:
+                for key, idx in (("c", 12), ("sc", 13), ("il", 9), ("rl", 10)):
+                    v = r.get(idx)
+                    if isinstance(v, int) and v:
+                        e[key] = v
             if spawn_idx:
                 s = first_spawn(r.get(spawn_idx))
                 if s: e["s"] = s
@@ -573,7 +602,7 @@ def main():
         "quests": q_out,
         "npcs": ent(npcs, used_npc, 7),
         "objects": ent(objs, used_obj, 4),
-        "items": ent(items, used_item, None),
+        "items": ent(items, used_item, None, extra=True),
     }
     plain = json.loads(json.dumps(to_plain_root(result)))
     out.write_text(json.dumps(plain, ensure_ascii=False, separators=(",", ":")))

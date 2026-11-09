@@ -37,6 +37,8 @@ function ReloadUI() reloaded = true end
 
 local completed = { [92460] = true, [7] = true }
 local log = {} -- ordered list of {id,title,level,complete,freq}
+function GetQuestLogRewardMoney(id) return id == 92462 and 75 or 0 end
+function GetQuestLogRewardXP(id) return id == 92462 and 340 or 0 end
 C_DateAndTime = { GetSecondsUntilDailyReset = function() return 3600 end, GetSecondsUntilWeeklyReset = function() return 86400 end }
 local titles = { [92461] = "Harmony in Balance", [92462] = "Infestation Investigation", [92463] = "The Cirrusfly Queen" }
 C_QuestLog = {
@@ -83,6 +85,8 @@ assert(c and c.raceID == 95 and c.classFile == "MAGE" and c.level == 2, "char da
 assert(#c.questLog == 1 and c.questLog[1].id == 92462 and c.questLog[1].complete == true, "quest log")
 assert(c.questLog[1].freq == 1, "daily frequency recorded")
 assert(FQTSyncDB.freq[92462] == 1, "frequency remembered across snapshots")
+assert(FQTSyncDB.rewards[92462] and FQTSyncDB.rewards[92462].m == 75 and FQTSyncDB.rewards[92462].x == 340, "rewards recorded")
+assert(FQTSyncDB.rewards[92461] == nil, "no zero rewards stored")
 assert(FQTSyncDB.dailyReset == c.updated + 3600 and FQTSyncDB.weeklyReset == c.updated + 86400, "reset times")
 local done = {}; for _, id in ipairs(c.completed) do done[id] = true end
 assert(done[92461] and done[92460] and done[7], "completed")

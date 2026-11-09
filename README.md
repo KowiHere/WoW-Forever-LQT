@@ -24,6 +24,10 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
 - Widok **Strefy** z paskami postępu i własnym sortowaniem (poziom, nazwa, postęp, dostępne, do zrobienia).
 - Zakładka **Daily** (! na niebiesko): questy dzienne i tygodniowe osobno. Status „ukończony” zeruje się po resecie.
 - Reset każdego filtra osobno (↺) i przycisk „Resetuj wszystkie”. Reset przywraca stan „wszystko”.
+- **Nagrody** w każdym wierszu: XP przeliczone na poziom postaci, pieniądze (z gry), reputacja i małe ikony
+  przedmiotów z dymkiem (typ, item level, wymagany poziom, czy pasuje do klasy). Filtr „Nagroda” (przedmiot dla mojej
+  klasy, broń, zbroja, biżuteria, XP, pieniądze, reputacja z wyborem frakcji) i sortowanie „XP – najwięcej”.
+- Opcjonalnie **ikony i dymki z Wowhead** (oficjalny skrypt podpowiedzi, ładowany w Twojej przeglądarce, wymaga internetu).
 - **Synchronizacja z grą** przez addon: przyjęte, oddane, porzucone questy i „cele wykonane – do oddania”.
 - Kopia zapasowa postępu (eksport i import JSON).
 
@@ -47,6 +51,10 @@ otwieranych z dysku. Nowa wersja trackera łączy się więc sama, nawet zapisan
 Postęp też zostaje. Jeśli przeglądarka poprosi o ponowną zgodę (np. po restarcie), pokaże baner
 „Połącz (1 klik)”. Zgodę da też pierwsze kliknięcie w dowolne miejsce strony. Warunek: ta sama przeglądarka
 i ten sam profil, bez trybu incognito.
+
+**Nagrody.** XP pochodzi z tabeli XP QuestieDB dla Forever i jest przeliczane na poziom postaci tak samo jak w Questie.
+Przedmioty pochodzą z bazy przedmiotów QuestieDB, która nie rozróżnia nagród stałych i „do wyboru” ani nie zna jakości
+przedmiotów. Pieniędzy nie ma w żadnej bazie: addon (od 1.3.0) odczytuje je z gry dla questów w dzienniku.
 
 **Questy dzienne i tygodniowe.** QuestieDB ich nie oznacza (vanilla ich nie miała), więc tracker uczy się ich z gry.
 Addon zapisuje częstotliwość questów z dziennika (dzienny/tygodniowy) i godziny resetów. Quest można też oznaczyć
