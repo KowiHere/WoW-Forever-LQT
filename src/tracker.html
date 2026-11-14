@@ -36,6 +36,12 @@ aside .check{display:flex;gap:6px;align-items:center;color:var(--text);text-tran
 .qrow{display:grid;grid-template-columns:28px 44px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid #251f17;cursor:pointer}
 .qrow:hover{background:#1f1a12}
 .qrow.sel{background:#2b2314}
+.qrow.flash{animation:qflash 1.8s ease-out}
+@keyframes qflash{0%,35%{background:#6b5222;box-shadow:inset 3px 0 0 var(--gold)}100%{background:#2b2314;box-shadow:inset 3px 0 0 var(--gold)}}
+.qrow.focus{box-shadow:inset 3px 0 0 var(--gold)}
+#tip .qt-obj{margin:4px 0 0;padding-left:16px}
+#tip .qt-txt{margin-top:4px;color:var(--text)}
+.fq.done .fqn{text-decoration:line-through;color:var(--muted)}
 .qrow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qrow .sub{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qrow.done .nm{text-decoration:line-through;color:var(--muted)}
@@ -707,6 +713,9 @@ function filtered(){
     out.push(id);
   }
   for (const [v] of STATUS_OPTS) { const el = document.querySelector(`#f-status [data-cnt="${v}"]`); if (el) el.textContent = stCount[v] || 0; }
+  // quest otwarty z Reputacji/Planu/łańcucha jest zawsze widoczny, nawet jeśli filtry by go ukryły
+  focusOutside = focusId != null && Q[focusId] && !out.includes(focusId);
+  if (focusOutside) out.push(focusId);
   const sort = F.sort.value;
   const byLvl = (a,b)=>(Q[a].lvl||99)-(Q[b].lvl||99) || Q[a].n.localeCompare(Q[b].n);
   if (sort==="lvl") out.sort(byLvl);
@@ -719,7 +728,17 @@ function filtered(){
 }
 
 // ---------- UI: list ----------
-let shown = 200, current = [], selected = null;
+let shown = 200, current = [], selected = null, focusId = null, focusOutside = false;
+// Otwórz konkretny quest na liście: przełącz widok, pokaż go mimo filtrów, wyśrodkuj i podświetl
+function openQuest(id){
+  if (!Q[id]) return;
+  focusId = id; selected = id;
+  const v = freq(id) ? "daily" : "list";
+  if (view !== v) setView(v); else refresh(true);
+  const i = current.indexOf(id);
+  if (i >= shown) { shown = i + 50; renderList(true); }
+  select(id, true);
+}
 function renderList(keepScroll){
   current = filtered();
   const c = char();
@@ -736,10 +755,10 @@ function renderList(keepScroll){
     const start = (q.sN||[]).map(npcName)[0] || (q.sO||[]).map(objName)[0] || (q.sI||[]).map(itemName)[0] || "";
     const pe = gProg(id);
     const pill = pe.rdy ? `<span class="pill rdy">Do oddania</span>` : pe.fail ? `<span class="pill fail">Nieudany</span>` : s ? `<span class="pill ${s}">${STATUS[s]}</span>` : (available(id,c)?`<span class="pill av">Dostępny</span>`:"");
-    return `<div class="qrow ${s==="d"?"done":""} ${s==="x"?"skip":""} ${id===selected?"sel":""}" data-id="${id}">
+    return `<div class="qrow ${s==="d"?"done":""} ${s==="x"?"skip":""} ${id===selected?"sel":""} ${id===focusId?"focus":""}" data-id="${id}">
       <input type="checkbox" class="cb" data-done="${id}" ${s==="d"?"checked":""} title="Ukończony">
       <span class="lvl ${lvlColor(q.lvl,c)}">${q.lvl||"?"}</span>
-      <div style="min-width:0"><div class="nm ${freq(id)?"daily":""}"><button class="star qstar${isFavQ(id)?" on":""}" data-star="${id}" title="${isFavQ(id)?"Usuń z planu":"Dodaj do planu (ulubione)"}">${isFavQ(id)?"★":"☆"}</button>${freq(id)?`<span class="dq" title="${freq(id)===2?"Quest tygodniowy":"Quest dzienny"}">!</span>`:""}${esc(q.n)} ${chainPill(id)} ${isNew(id)?'<span class="pill new">Forever</span>':""}${q.flags&1?' <span class="pill lk">powt.</span>':""}</div>
+      <div style="min-width:0"><div class="nm ${freq(id)?"daily":""}"><button class="star qstar${isFavQ(id)?" on":""}" data-star="${id}" title="${isFavQ(id)?"Usuń z planu":"Dodaj do planu (ulubione)"}">${isFavQ(id)?"★":"☆"}</button>${freq(id)?`<span class="dq" title="${freq(id)===2?"Quest tygodniowy":"Quest dzienny"}">!</span>`:""}<span data-qtip="${id}">${esc(q.n)}</span> ${chainPill(id)} ${isNew(id)?'<span class="pill new">Forever</span>':""}${q.flags&1?' <span class="pill lk">powt.</span>':""}${id===focusId&&focusOutside?' <span class="pill lk" title="Ten quest nie spełnia obecnych filtrów – pokazany, bo został otwarty">poza filtrami</span>':""}</div>
       <div class="sub">${esc(zoneName(q.z||0))}${start?" · "+esc(start):""}${g?` · <span title="Ten sam quest u innych NPC – szczegóły w karcie questa">📍 ${g.length} lokalizacji</span>`:""}</div></div>
       ${rewardCell(id, c)}
       ${pill}</div>`;
@@ -760,7 +779,7 @@ function renderStats(){
 
 // ---------- UI: detail ----------
 function loc(s){ return s ? ` <span class="meta">— ${esc(zoneName(s[0]))} (${s[1]}, ${s[2]})</span>` : ""; }
-function qlink(id){ const q=Q[id]; const s=gSt(id); return q?`<span class="qlink${freq(id)?" nm daily":""}" data-q="${id}">${freq(id)?'<span class="dq">!</span>':""}[${q.lvl||"?"}] ${esc(q.n)}</span>${s?` <span class="pill ${s}">${STATUS[s]}</span>`:""}`:`<span class="meta">Quest #${id} (brak w bazie)</span>`; }
+function qlink(id){ const q=Q[id]; const s=gSt(id); return q?`<span class="qlink${freq(id)?" nm daily":""}" data-q="${id}" data-qtip="${id}">${freq(id)?'<span class="dq">!</span>':""}[${q.lvl||"?"}] ${esc(q.n)}</span>${s?` <span class="pill ${s}">${STATUS[s]}</span>`:""}`:`<span class="meta">Quest #${id} (brak w bazie)</span>`; }
 // Jedna pozycja na nazwę (warianty tego samego questa), najpierw te pasujące do postaci
 function uniqByName(ids, c){
   const seen = new Set();
@@ -1065,7 +1084,7 @@ function applySync(sv){
     const r = {c, done:[], active:[], abandoned:[], unknown:0, ready:0};
     const ts = gUpdated || Date.now();
     for (const id of completed) {
-      if (!Q[id]) { r.unknown++; continue; }
+      if (!Q[id]) { r.unknown++; (r.unknownIds ||= []).push(id); continue; }
       if (p[id]?.s !== "d") { p[id] = {...(p[id]||{}), s:"d", t:ts, g:1}; r.done.push(id); }
       if (p[id]) { delete p[id].rdy; delete p[id].fail; delete p[id].ab; }
     }
@@ -1089,7 +1108,7 @@ function applySync(sv){
       }
     }
     c.lastSync = {at:Date.now(), fileUpdated:gUpdated, done:r.done.length, active:r.active.length, abandoned:r.abandoned.length,
-                  unknown:r.unknown, ready:r.ready, totalDone:completed.size, inLog:log.size, events:asList(g.events).slice(-40)};
+                  unknown:r.unknown, unknownIds:(r.unknownIds||[]).slice(0, 500), ready:r.ready, totalDone:completed.size, inLog:log.size, events:asList(g.events).slice(-40)};
     results.push(r);
   }
   const last = db.lastChar && S.chars.find(x=>x.wowKey===db.lastChar);
@@ -1108,7 +1127,10 @@ function renderSyncSummary(){
   }).join("");
   box.innerHTML = `<h3 style="margin:12px 0 4px;font-size:13px;color:var(--muted);text-transform:uppercase">Ostatnia synchronizacja: ${esc(c.name)}${g.realm?" – "+esc(g.realm):""}</h3>
     <div class="hint" style="color:var(--text)">Dane z gry: ${L.fileUpdated?new Date(L.fileUpdated).toLocaleString("pl-PL"):"?"} · poziom ${c.level}${g.xpMax?` (${g.xp}/${g.xpMax} XP)`:""}${g.zone?" · "+esc(g.zone):""}<br>
-    W dzienniku: ${L.inLog} (do oddania: ${L.ready}) · ukończonych w grze: ${L.totalDone}${L.unknown?` <span class="meta">(${L.unknown} ID spoza bazy, np. ukryte flagi)</span>`:""}<br>
+    W dzienniku: ${L.inLog} (do oddania: ${L.ready}) · ukończonych w grze: ${L.totalDone}${L.unknown?` <span class="meta">(${L.unknown} ID spoza bazy)</span>`:""}<br>
+    ${L.unknownIds?.length?`<details style="margin:4px 0"><summary class="meta" style="cursor:pointer">Pokaż ID spoza bazy (ukończone w grze, nieznane bazie)</summary>
+      <div class="meta" style="max-height:140px;overflow:auto;margin-top:4px">${L.unknownIds.map(i=>`<a href="https://www.wowhead.com/forever/quest=${i}" target="_blank" rel="noopener">${i}</a>`).join(", ")}</div>
+      <div class="hint">To mogą być ukryte „flagi” gry albo questy, które Forever ma pod innym ID niż baza. Kliknij numer, żeby zobaczyć go na Wowhead.</div></details>`:""}
     Zmiany: +${L.done} ukończonych, +${L.active} w toku, ${L.abandoned} porzuconych</div>
     ${ev?`<div class="evlist">${ev}</div>`:""}`;
 }
@@ -1237,21 +1259,22 @@ function allFactions(c){
   return [...ids];
 }
 // Questy, z których można jeszcze zebrać reputację u danej frakcji (dla aktywnej postaci)
-function repQuests(fid, c){
+function repQuests(fid, c, withDone){
   const out = [];
   for (const id of IDS) {
     if (!isListed(id) || !elig(id, c)) continue;
-    const s = gSt(id); if (s === "d" || s === "x") continue;
+    const s = gSt(id); if (!withDone && (s === "d" || s === "x")) continue;
     const r = repOf(id).find(([f, v]) => +f === fid && v > 0); if (!r) continue;
     out.push({id, v:r[1], src:r[2], rpt: !!(Q[id].flags & 1), av: available(id, c), s});
   }
-  return out.sort((a,b) => (b.s==="a")-(a.s==="a") || b.av-a.av || (Q[a.id].lvl||99)-(Q[b.id].lvl||99) || b.v-a.v);
+  return out.sort((a,b) => ((a.s==="d"||a.s==="x") - (b.s==="d"||b.s==="x")) || (b.s==="a")-(a.s==="a") || b.av-a.av || (Q[a.id].lvl||99)-(Q[b.id].lvl||99) || b.v-a.v);
 }
 function factionInfo(fid, c){
   const st = c?.repState?.[fid];
-  const qs = repQuests(fid, c);
-  const sum = Math.round(qs.filter(q => !q.rpt).reduce((a,q) => a + q.v, 0));
-  return {fid, name: factionName(fid), st, qs, sum, rpt: qs.some(q => q.rpt), n: qs.filter(q=>!q.rpt).length};
+  const qs = repQuests(fid, c, !!S.repUi?.done);
+  const todo = qs.filter(q => q.s !== "d" && q.s !== "x");
+  const sum = Math.round(todo.filter(q => !q.rpt).reduce((a,q) => a + q.v, 0));
+  return {fid, name: factionName(fid), st, qs, sum, rpt: todo.some(q => q.rpt), n: todo.filter(q=>!q.rpt).length};
 }
 function renderReps(){
   const c = char(), R = $("#reps"), U = (S.repUi ||= {sort:"az", group:true});
@@ -1292,11 +1315,11 @@ function renderReps(){
   const row = (i, hidden) => {
     const open = repOpen.has(i.fid);
     const avail = i.n || i.rpt ? `+${fmtNum(i.sum)} z ${i.n} quest${i.n===1?"a":"ów"}${i.rpt?" · powt.":""}` : `<span class="meta">brak questów</span>`;
-    const qs = open ? `<div class="fquests">${i.qs.length ? i.qs.map(q => `<div class="fq" data-open="${q.id}"><span class="lvl ${lvlColor(Q[q.id].lvl,c)}">${Q[q.id].lvl||"?"}</span>
-        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(Q[q.id].n)} <span class="meta">· ${esc(zoneName(Q[q.id].z||0))}</span>${q.rpt?' <span class="pill lk">powt.</span>':""}</span>
+    const qs = open ? `<div class="fquests">${i.qs.length ? i.qs.map(q => `<div class="fq${q.s==="d"||q.s==="x"?" done":""}" data-open="${q.id}"><span class="lvl ${lvlColor(Q[q.id].lvl,c)}">${Q[q.id].lvl||"?"}</span>
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="fqn" data-qtip="${q.id}">${esc(Q[q.id].n)}</span> <span class="meta">· ${esc(zoneName(Q[q.id].z||0))}</span>${q.rpt?' <span class="pill lk">powt.</span>':""}</span>
         <span class="rv">+${Math.round(q.v*10)/10}${q.src==="g"?' <span class="meta">(gra)</span>':""}</span>
-        ${q.s==="a"?(gProg(q.id).rdy?'<span class="pill rdy">Do oddania</span>':'<span class="pill a">W toku</span>'):q.av?'<span class="pill av">Dostępny</span>':'<span class="pill lk">zablok.</span>'}</div>`).join("")
-      : `<div class="meta" style="padding:4px">Brak nieukończonych questów z reputacją dla tej postaci.</div>`}</div>` : "";
+        ${q.s==="d"?'<span class="pill d">Ukończony</span>':q.s==="x"?'<span class="pill x">Pominięty</span>':q.s==="a"?(gProg(q.id).rdy?'<span class="pill rdy">Do oddania</span>':'<span class="pill a">W toku</span>'):q.av?'<span class="pill av">Dostępny</span>':'<span class="pill lk">zablok.</span>'}</div>`).join("")
+      : `<div class="meta" style="padding:4px">Brak ${S.repUi?.done?"":"nieukończonych "}questów z reputacją dla tej postaci.</div>`}</div>` : "";
     return `<div class="frow${hidden?" hid":""}" data-f="${i.fid}"><span class="meta">${open?"▾":"▸"}</span>
       <button class="fav${S.repFav[i.fid]?" on":""}" data-fav="${i.fid}" title="${S.repFav[i.fid]?"Usuń z ulubionych":"Do ulubionych (na górę)"}">★</button>
       <span class="fn">${esc(i.name)}</span>${bar(i)}<span class="favail">${avail}</span>
@@ -1315,6 +1338,7 @@ function renderReps(){
       <b style="color:var(--gold)">Reputacja${c?` – ${esc(c.name)}`:""}</b>
       <select id="rep-sort">${[["az","Alfabetycznie A–Z"],["za","Alfabetycznie Z–A"],["pdesc","Postęp – najwyższy"],["pasc","Postęp – najniższy"],["next","Najbliżej awansu"],["avail","Najwięcej reputacji do zebrania"]].map(([v,n])=>`<option value="${v}"${U.sort===v?" selected":""}>${n}</option>`).join("")}</select>
       <label><input type="checkbox" id="rep-group"${U.group?" checked":""}> Grupuj jak w grze</label>
+      <label title="Po rozwinięciu frakcji pokazuj też ukończone i pominięte questy (wyszarzone, na końcu)"><input type="checkbox" id="rep-done"${U.done?" checked":""}> Pokaż ukończone</label>
       <span class="meta">${when?`Stan z gry: ${when}`:"Brak stanu reputacji z gry – połącz addon (1.4.0+). Sumy reputacji z questów działają bez tego."}</span>
     </div>
     <p class="hint" style="margin-top:0">„Do zebrania” = suma reputacji z nieukończonych, niepowtarzalnych questów dostępnych dla tej postaci (wg bazy lub dokładnie wg gry, jeśli quest był już oddany). Baza nie zna limitów reputacji ani bonusu rasowego.</p>
@@ -1324,12 +1348,13 @@ $("#reps").addEventListener("click", e => {
   const fav = e.target.closest("[data-fav]"); if (fav) { const f = fav.dataset.fav; S.repFav ||= {}; S.repFav[f] = !S.repFav[f]; save(); renderReps(); return; }
   const hd = e.target.closest("[data-hide]");
   if (hd) { const f = hd.dataset.hide; S.repHide ||= {}; const cur = S.repHide[f] ?? HIDDEN_BY_DEFAULT.has(+f); S.repHide[f] = !cur; save(); renderReps(); return; }
-  const q = e.target.closest("[data-open]"); if (q) { setView("list"); select(+q.dataset.open); return; }
+  const q = e.target.closest("[data-open]"); if (q) { openQuest(+q.dataset.open); return; }
   const r = e.target.closest("[data-f]"); if (r) { const f = +r.dataset.f; repOpen.has(f) ? repOpen.delete(f) : repOpen.add(f); renderReps(); }
 });
 $("#reps").addEventListener("change", e => {
   if (e.target.id === "rep-sort") { S.repUi.sort = e.target.value; save(); renderReps(); }
   if (e.target.id === "rep-group") { S.repUi.group = e.target.checked; save(); renderReps(); }
+  if (e.target.id === "rep-done") { S.repUi.done = e.target.checked; save(); renderReps(); }
 });
 
 // ---------- plan: ulubione questy i strefy + trasy ----------
@@ -1420,7 +1445,7 @@ function renderPlan(){
     const why = info.forQ ? ` <span class="meta">→ wymagany do: ${esc(Q[info.forQ].n)}</span>` : "";
     return `<div class="pq${s==="d"?" done":""}" data-open="${id}"><button class="star${isFavQ(id)?" on":""}" data-star="${id}">${isFavQ(id)?"★":"☆"}</button>
       <span class="lvl ${lvlColor(q.lvl,c)}">${q.lvl||"?"}</span>
-      <span class="pnm">${esc(q.n)} ${chainPill(id)}${why}</span>${rewardCell(id, c)}${pill}</div>`;
+      <span class="pnm"><span data-qtip="${id}">${esc(q.n)}</span> ${chainPill(id)}${why}</span>${rewardCell(id, c)}${pill}</div>`;
   };
   const sortQ = list => list.sort((a,b) => U.mode === "gold" ? moneyOf(b[0]) - moneyOf(a[0]) : (Q[a[0]].lvl||99) - (Q[b[0]].lvl||99) || (Q[a[0]].st||0) - (Q[b[0]].st||0) || Q[a[0]].n.localeCompare(Q[b[0]].n));
   let html = "";
@@ -1467,7 +1492,7 @@ $("#plan").addEventListener("click", e => {
   if (e.target.id === "plan-autoorder") { delete (planOf().order ||= {})[S.planUi.mode]; save(); renderPlan(); return; }
   const mv = e.target.closest("[data-mv]"); if (mv) { e.stopPropagation(); movePlanZone(+mv.dataset.mz, +mv.dataset.mv); return; }
   const g = e.target.closest("[data-pg]"); if (g) { const k = g.dataset.pg; planOpen[k] = !(planOpen[k] ?? true); renderPlan(); return; }
-  const q = e.target.closest("[data-open]"); if (q) { const id = +q.dataset.open; setView(freq(id) ? "daily" : "list"); select(id); }
+  const q = e.target.closest("[data-open]"); if (q) openQuest(+q.dataset.open);
 });
 // Przesunięcie strefy: o pozycję (↑↓) albo przed inną strefę (przeciąganie)
 function savePlanOrder(order){ (planOf().order ||= {})[S.planUi.mode] = order; save(); renderPlan(); }
@@ -1526,6 +1551,7 @@ function updateResetButtons(){
   $("#f-resetall").disabled = Object.keys(FKEYS).every(isDefault);
 }
 function resetFilters(groups){
+  focusId = null;
   for (const g of groups) for (const k of FKEYS[g]) fset(k, FDEF[k]);
   shown = 200; refresh();
 }
@@ -1556,10 +1582,15 @@ function setView(v){
   if (selected != null && Q[selected] && (freq(selected) > 0) !== (v === "daily")) selected = null;
   refresh();
 }
-function select(id){
+function select(id, center){
   selected = id; renderDetail();
   document.querySelectorAll(".qrow.sel").forEach(r=>r.classList.remove("sel"));
-  const r = document.querySelector(`.qrow[data-id="${id}"]`); if (r) { r.classList.add("sel"); r.scrollIntoView({block:"nearest"}); }
+  const r = document.querySelector(`.qrow[data-id="${id}"]`);
+  if (r) {
+    r.classList.add("sel");
+    r.scrollIntoView({block: center ? "center" : "nearest"});
+    if (center) { r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); }
+  }
   $("#detail").classList.add("open");
 }
 
@@ -1573,10 +1604,10 @@ $("#charsel").onchange = e => { S.active = e.target.value; save(); refresh(); };
 $("#charedit").onclick = () => char() ? openCharDialog(true) : openCharDialog(false);
 $("#charnew").onclick = () => openCharDialog(false);
 $("#f-lvlchar").onclick = () => { const c=char(); if (!c) return; F.min.value=Math.max(1,c.level-3); F.max.value=Math.min(60,c.level+4); shown=200; refresh(); };
-let tmr; F.q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(()=>{ shown=200; refresh(); }, 120); };
-$("#f-itype").addEventListener("change", () => { shown = 200; refresh(); });
-F.slot.onchange = () => { shown = 200; refresh(); };
-for (const k of ["status","zone","min","max","mine","nw","rep","chain","reward","fit","faction"]) F[k].onchange = () => { shown=200; refresh(); };
+let tmr; F.q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(()=>{ focusId = null; shown=200; refresh(); }, 120); };
+$("#f-itype").addEventListener("change", () => { focusId = null; shown = 200; refresh(); });
+F.slot.onchange = () => { focusId = null; shown = 200; refresh(); };
+for (const k of ["status","zone","min","max","mine","nw","rep","chain","reward","fit","faction"]) F[k].onchange = () => { focusId = null; shown=200; refresh(); };
 function buildFactionSelect(){
   const seen = {};
   for (const id of IDS) for (const [f,v] of Q[id].rep||[]) if (v > 0) seen[f] = (seen[f]||0) + 1;
@@ -1584,9 +1615,34 @@ function buildFactionSelect(){
 }
 // ---------- dymki przedmiotów (własne; z Wowhead, gdy włączone i dostępne) ----------
 const tip = $("#tip");
+let qtipTimer = null;
+function questTipHtml(id){
+  const q = Q[id], c = char();
+  const start = (q.sN||[]).map(npcName)[0] || (q.sO||[]).map(objName)[0] || (q.sI||[]).map(itemName)[0] || "";
+  const objs = (q.obj||[]).slice(0, 6).map(([k,oid,txt]) => k === "rep" ? `Reputacja: ${esc(factionName(oid))} – ${txt}` : esc(txt || (k==="npc"?npcName(oid):k==="obj"?objName(oid):itemName(oid))));
+  const txt = (q.txt||[]).join(" ");
+  const x = xpFor(id, c);
+  return `<b>[${q.lvl||"?"}] ${esc(q.n)}</b><br><span class="meta">${esc(zoneName(q.z||0))}${start?` · Start: ${esc(start)}`:""}${q.req?` · wym. poz. ${q.req}`:""}</span>
+    ${txt?`<div class="qt-txt">${esc(txt.length > 320 ? txt.slice(0, 317) + "…" : txt)}</div>`:'<div class="qt-txt meta">Brak opisu celu w bazie.</div>'}
+    ${objs.length?`<ul class="qt-obj">${objs.map(o=>`<li>${o}</li>`).join("")}</ul>`:""}
+    ${x&&x.v?`<div class="meta" style="margin-top:4px">${fmtNum(x.v)} XP${repOf(id).length?" · reputacja: "+repOf(id).map(([f,v])=>esc(factionName(f))+" "+(v>0?"+":"")+Math.round(v)).join(", "):""}</div>`:""}`;
+}
+function placeTip(el){
+  const r = el.getBoundingClientRect();
+  tip.style.left = Math.min(innerWidth - 330, Math.max(4, r.left)) + "px";
+  tip.style.top = (r.bottom + 6 + tip.offsetHeight > innerHeight ? Math.max(4, r.top - tip.offsetHeight - 6) : r.bottom + 6) + "px";
+}
 document.addEventListener("mouseover", e => {
   const el = e.target.closest("[data-item]");
-  if (!el) { tip.hidden = true; return; }
+  clearTimeout(qtipTimer);
+  if (!el) {
+    const qe = e.target.closest("[data-qtip]");
+    if (!qe) { tip.hidden = true; return; }
+    // opis questa po krótkim przytrzymaniu kursora
+    qtipTimer = setTimeout(() => { tip.style.maxWidth = "320px"; tip.innerHTML = questTipHtml(+qe.dataset.qtip); tip.hidden = false; placeTip(qe); }, 350);
+    return;
+  }
+  tip.style.maxWidth = "";
   if (el.classList.contains("wh-ok")) { tip.hidden = true; return; }
   const iid = +el.dataset.item, it = DB.items[iid], fit = itemFit(it, char());
   const sl = slotOf(iid), slName = sl ? SLOTS.find(x => x[0] === sl)[1] : "";
@@ -1633,7 +1689,7 @@ $("#detail").addEventListener("click", e => {
   if (fb) { const f = +fb.dataset.freq; S.freq ||= {}; S.freqSrc ||= {};
     for (const m of grp(selected) || [selected]) { S.freq[m] = f; S.freqSrc[m] = "m"; }
     save(); refresh(true); return; }
-  const l = e.target.closest("[data-q]"); if (l) select(+l.dataset.q);
+  const l = e.target.closest("[data-q]"); if (l) openQuest(+l.dataset.q);
 });
 $("#detail").addEventListener("input", e => {
   if (e.target.id!=="note") return;
