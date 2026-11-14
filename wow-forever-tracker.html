@@ -76,6 +76,10 @@ textarea{width:100%;min-height:70px;resize:vertical}
 .star{background:none;border:none;padding:0 2px;font-size:15px;color:var(--muted);cursor:pointer;line-height:1}
 .star.on{color:var(--gold)}
 .qstar{margin-right:4px;font-size:14px}
+.pgrp{grid-template-columns:18px 18px 22px minmax(0,1fr) auto auto}
+.pgrp .drag{cursor:grab;color:var(--muted);user-select:none}
+.pgrp.over{outline:2px dashed var(--gold)}
+.pgrp .mv{background:none;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--muted);font-size:12px}
 .rep-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .rep-tools label{display:flex;gap:6px;align-items:center}
 .rgrp{margin:12px 0 4px;color:var(--gold);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line);padding-bottom:3px}
@@ -129,7 +133,7 @@ aside label:not(.check){display:flex;justify-content:space-between;align-items:c
 aside label .rst{float:none}
 aside .check .rst{margin-left:auto;float:none}
 .itypes{display:flex;flex-direction:column}
-aside .itypes label{display:flex;gap:6px;align-items:center;margin:1px 0;padding:1px 2px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;border-radius:4px}
+aside .itypes label{display:flex;justify-content:flex-start;gap:6px;align-items:center;margin:1px 0;padding:1px 2px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;border-radius:4px}
 aside .itypes label:hover{background:#2a2318}
 .itypes .ico{width:16px;height:16px;cursor:pointer}.itypes .ico svg{width:11px;height:11px}
 .itypes .cnt{color:var(--muted);font-size:11px;margin-left:auto}
@@ -197,15 +201,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <div class="fhead"><b>Filtry</b><button id="f-resetall" class="mini" title="Przywróć wszystkie filtry do „wszystko”">↺ Resetuj wszystkie</button></div>
     <div class="qsearch"><input type="search" id="q" placeholder="Szukaj (nazwa, NPC, ID, opis)…  /"><button class="rst" data-reset="q" title="Wyczyść wyszukiwanie">↺</button></div>
     <label>Status <button class="rst" data-reset="status" title="Wróć do „Wszystkie”">↺</button></label>
-    <select id="f-status">
-      <option value="all">Wszystkie</option>
-      <option value="avail" selected>Dostępne teraz</option>
-      <option value="todo">Nieukończone</option>
-      <option value="a">W toku</option>
-      <option value="rdy">Do oddania</option>
-      <option value="d">Ukończone</option>
-      <option value="x">Pominięte</option>
-    </select>
+    <div id="f-status" class="itypes"></div>
     <label>Strefa / kategoria <button class="rst" data-reset="zone" title="Wróć do „Wszystkie”">↺</button></label>
     <select id="f-zone"></select>
     <label>Poziom questa <button class="rst" data-reset="lvl" title="Bez ograniczenia poziomu">↺</button></label>
@@ -214,17 +210,10 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <label class="check"><input type="checkbox" id="f-new"> Tylko nowe questy Forever <button class="rst" data-reset="nw" title="Wyłącz">↺</button></label>
     <label class="check"><input type="checkbox" id="f-rep"> Ukryj powtarzalne <button class="rst" data-reset="rep" title="Wyłącz">↺</button></label>
     <label class="check"><input type="checkbox" id="f-chain"> Tylko łańcuchy questów ⛓ <button class="rst" data-reset="chain" title="Wyłącz">↺</button></label>
-    <label>Nagroda <button class="rst" data-reset="reward" title="Wróć do „Wszystkie”">↺</button></label>
-    <select id="f-reward">
-      <option value="">Wszystkie</option>
-      <option value="item">Z przedmiotem</option>
-      <option value="fit">Przedmiot dla mojej klasy</option>
-      <option value="xp">Z doświadczeniem (XP)</option>
-      <option value="money">Z pieniędzmi (znane z gry)</option>
-      <option value="rep">Z reputacją</option>
-      <option value="none">Bez znanej nagrody</option>
-    </select>
-    <select id="f-faction" style="margin-top:6px" hidden></select>
+    <label>Nagroda <button class="rst" data-reset="reward" title="Odznacz wszystkie">↺</button></label>
+    <div id="f-reward" class="itypes"></div>
+    <select id="f-faction" style="margin:4px 0 2px" hidden></select>
+    <label class="check"><input type="checkbox" id="f-fit"> Tylko przedmioty dla mojej klasy <button class="rst" data-reset="fit" title="Wyłącz">↺</button></label>
     <label>Rodzaj przedmiotu w nagrodzie <button class="rst" data-reset="itype" title="Odznacz wszystkie">↺</button></label>
     <div id="f-itype" class="itypes"></div>
     <label>Slot / rodzaj broni <button class="rst" data-reset="slot" title="Wróć do „Wszystkie”">↺</button></label>
@@ -421,22 +410,21 @@ function rewardCell(id, c){
   const icons = rewardIcons(id, c);
   return `<div class="rwd">${parts.join("")}${icons}</div>`;
 }
-function matchesReward(id, c){
-  const f = F.reward.value; if (!f) return true;
-  const q = Q[id], items = (q.rw||[]).map(i=>DB.items[i]).filter(Boolean);
-  switch (f) {
-    case "item": return items.length > 0;
-    case "fit": return items.some(it => itemFit(it, c) === true);
-    case "weapon": return items.some(it => it.c === 2);
-    case "armor": return items.some(it => it.c === 4 && it.sc !== 0);
-    case "jewel": return items.some(it => it.c === 4 && it.sc === 0);
-    case "other": return items.some(it => !isGear(it));
-    case "xp": { const x = xpFor(id, c); return !!(x && x.v); }
-    case "money": return moneyOf(id) > 0;
-    case "rep": return repOf(id).some(([fa,v]) => v > 0 && (!F.faction.value || String(fa) === F.faction.value));
-    case "none": { const x = xpFor(id, c); return !items.length && !repOf(id).length && !(x && x.v) && !moneyOf(id); }
+// Zaznaczone rodzaje nagrody łączą się przez „lub”. „Tylko przedmioty dla mojej klasy” zawęża przedmioty;
+// zaznaczone bez innych rodzajów oznacza „quest z przedmiotem dla mojej klasy”.
+function matchesReward(id, c, sel){
+  const q = Q[id], all = (q.rw||[]).map(i=>DB.items[i]).filter(Boolean);
+  const items = F.fit.checked ? all.filter(it => itemFit(it, c) === true) : all;
+  if (!sel.size) return F.fit.checked ? items.length > 0 : true;
+  const x = () => { const v = xpFor(id, c); return !!(v && v.v); };
+  for (const f of sel) {
+    if (f === "item" && items.length) return true;
+    if (f === "xp" && x()) return true;
+    if (f === "money" && moneyOf(id) > 0) return true;
+    if (f === "rep" && repOf(id).some(([fa,v]) => v > 0 && (!F.faction.value || String(fa) === F.faction.value))) return true;
+    if (f === "none" && !all.length && !repOf(id).length && !x() && !moneyOf(id)) return true;
   }
-  return true;
+  return false;
 }
 
 // ---------- rodzaje przedmiotów (filtr checkboxów) ----------
@@ -456,6 +444,23 @@ const ITYPES = [
   ["recipe", "Przepisy",         "scroll", "other",  it => it.c === 9],
   ["misc",   "Inne / questowe",  "box",    "other",  () => true],
 ];
+// ---------- grupy checkboxów: Status i Nagroda ----------
+const STATUS_OPTS = [["avail","Dostępne teraz"],["locked","Zablokowane"],["a","W toku"],["rdy","Do oddania"],["d","Ukończone"],["x","Pominięte"]];
+const REWARD_OPTS = [["item","Przedmiot"],["xp","Doświadczenie (XP)"],["money","Pieniądze (znane z gry)"],["rep","Reputacja"],["none","Bez znanej nagrody"]];
+const CGROUPS = {itype:"#f-itype", status:"#f-status", reward:"#f-reward"};
+const groupSel = g => new Set([...document.querySelectorAll(CGROUPS[g] + " input:checked")].map(i => i.value));
+function buildCheckGroups(){
+  const tips = {avail:"Nierozpoczęte i możliwe do wzięcia teraz", locked:"Nierozpoczęte, ale brakuje wcześniejszych questów albo poziomu", a:"W dzienniku, cele jeszcze niewykonane", rdy:"Cele wykonane – do oddania", d:"Ukończone", x:"Oznaczone jako pominięte"};
+  $("#f-status").innerHTML = STATUS_OPTS.map(([v,n]) => `<label title="${tips[v]}"><input type="checkbox" value="${v}">${n}<span class="cnt" data-cnt="${v}"></span></label>`).join("");
+  $("#f-reward").innerHTML = REWARD_OPTS.map(([v,n]) => `<label><input type="checkbox" value="${v}">${n}<span class="cnt"></span></label>`).join("");
+}
+// Kategoria statusu questa dla filtra (z uwzględnieniem wariantów i „do oddania”)
+function statusCat(id, c){
+  const ss = gSt(id);
+  if (ss === "a") return gProg(id).rdy ? "rdy" : "a";
+  if (ss === "d" || ss === "x") return ss;
+  return available(id, c) ? "avail" : "locked";
+}
 const itypeOf = it => (ITYPES.find(t => t[4](it)) || ITYPES[ITYPES.length-1])[0];
 const selectedItypes = () => new Set([...document.querySelectorAll("#f-itype input:checked")].map(i => i.value));
 function buildItypeBoxes(){
@@ -490,7 +495,7 @@ function buildSlotSelect(){
 }
 // Przedmiot musi spełniać naraz: rodzaj (checkboxy), slot/broń (lista) i – przy „dla mojej klasy” – pasować do klasy
 function itemPasses(it, iid, c, sel, slot){
-  if (F.reward.value === "fit" && itemFit(it, c) !== true) return false;
+  if (F.fit.checked && itemFit(it, c) !== true) return false;
   if (sel.size && !sel.has(itypeOf(it))) return false;
   if (slot) {
     if (slot.startsWith("s:") && slotOf(iid) !== slot.slice(2)) return false;
@@ -643,7 +648,7 @@ function lvlColor(lvl, c){
 
 // ---------- UI: filters ----------
 const $ = s => document.querySelector(s);
-const F = {q:$("#q"), status:$("#f-status"), zone:$("#f-zone"), min:$("#f-min"), max:$("#f-max"), mine:$("#f-mine"), nw:$("#f-new"), rep:$("#f-rep"), chain:$("#f-chain"), reward:$("#f-reward"), faction:$("#f-faction"), slot:$("#f-slot"), sort:$("#f-sort")};
+const F = {q:$("#q"), status:$("#f-status"), zone:$("#f-zone"), min:$("#f-min"), max:$("#f-max"), mine:$("#f-mine"), nw:$("#f-new"), rep:$("#f-rep"), chain:$("#f-chain"), reward:$("#f-reward"), fit:$("#f-fit"), faction:$("#f-faction"), slot:$("#f-slot"), sort:$("#f-sort")};
 
 function buildZoneSelect(){
   const counts = {};
@@ -660,7 +665,7 @@ function filtered(){
   const c = char();
   const text = F.q.value.trim().toLowerCase();
   const terms = text ? text.split(/\s+/) : [];
-  const zone = F.zone.value, s = F.status.value;
+  const zone = F.zone.value, stSel = groupSel("status"), rwSel = groupSel("reward"), stCount = {};
   const min = +F.min.value || 0, max = +F.max.value || 99;
   const out = [];
   const itSel = selectedItypes(), slotSel = F.slot.value;
@@ -676,16 +681,15 @@ function filtered(){
     if (F.nw.checked && !isNew(id)) continue;
     if (F.rep.checked && (q.flags & 1)) continue;
     if (F.chain.checked && !q.ch) continue;
-    if (F.reward.value && !matchesReward(id, c)) continue;
+    if ((rwSel.size || F.fit.checked) && !matchesReward(id, c, rwSel)) continue;
     if ((itSel.size || slotSel) && !questItemMatch(id, c, itSel, slotSel)) continue;
-    const ss = gSt(id);
-    if (s==="avail" && !available(id,c)) continue;
-    if (s==="todo" && (ss==="d"||ss==="x")) continue;
-    if ((s==="a"||s==="d"||s==="x") && ss!==s) continue;
-    if (s==="rdy" && !gProg(id).rdy) continue;
+    const cat = statusCat(id, c);
+    stCount[cat] = (stCount[cat]||0) + 1;
+    if (stSel.size && !stSel.has(cat)) continue;
     if (terms.length && !terms.every(t=>HAY[id].includes(t))) continue;
     out.push(id);
   }
+  for (const [v] of STATUS_OPTS) { const el = document.querySelector(`#f-status [data-cnt="${v}"]`); if (el) el.textContent = stCount[v] || 0; }
   const sort = F.sort.value;
   const byLvl = (a,b)=>(Q[a].lvl||99)-(Q[b].lvl||99) || Q[a].n.localeCompare(Q[b].n);
   if (sort==="lvl") out.sort(byLvl);
@@ -707,7 +711,7 @@ function renderList(keepScroll){
     const anyDaily = IDS.some(i => freq(i) > 0);
     L.innerHTML = view === "daily" && !anyDaily
       ? `<div class="empty"><span class="dq" style="font-size:22px">!</span><br>Na razie nie znam żadnych questów dziennych.<br><br>Baza QuestieDB ich nie oznacza (vanilla ich nie miała). Tracker uczy się ich z gry: gdy weźmiesz quest dzienny lub tygodniowy, addon to zapisze i quest pojawi się tutaj.<br>Możesz też oznaczyć quest ręcznie w jego karcie („Typ: ! dzienny”).</div>`
-      : `<div class="empty">Brak questów dla tych filtrów.${F.status.value==="avail"?"<br>Ustaw poziom postaci lub zmień status na „Wszystkie”.":""}</div>`;
+      : `<div class="empty">Brak questów dla tych filtrów.${(()=>{ const s = groupSel("status"); return s.size===1 && s.has("avail") ? "<br>Ustaw poziom postaci albo zaznacz więcej statusów." : ""; })()}</div>`;
     renderStats(); return;
   }
   const rows = current.slice(0, shown).map(id=>{
@@ -1386,6 +1390,10 @@ function renderPlan(){
   let order = [...groups.keys()];
   if (U.mode === "gold") order.sort((a,b) => Math.max(0,...groups.get(b).map(([id]) => moneyOf(id))) - Math.max(0,...groups.get(a).map(([id]) => moneyOf(id))));
   else order.sort((a,b) => gmin(groups.get(a)) - gmin(groups.get(b)) || zoneName(a).localeCompare(zoneName(b)));
+  // ręczna kolejność (dla tej postaci i trybu): ustawione strefy najpierw, pozostałe w kolejności automatycznej
+  const manual = planOf().order?.[U.mode];
+  if (manual?.length) { const ix = z => { const i = manual.indexOf(z); return i < 0 ? Infinity : i; }; order.sort((a,b) => ix(a) - ix(b)); }
+  P.dataset.order = JSON.stringify(order);
   const qrow = ([id, info]) => {
     const q = Q[id], s = gSt(id), pe = gProg(id);
     const pill = pe.rdy ? '<span class="pill rdy">Do oddania</span>' : s ? `<span class="pill ${s}">${STATUS[s]}</span>` : available(id, c) ? '<span class="pill av">Dostępny</span>' : '<span class="pill lk">zablok.</span>';
@@ -1401,9 +1409,10 @@ function renderPlan(){
     const lv = list.map(([id]) => Q[id].lvl).filter(Boolean);
     const band = lv.length ? `poz. ${Math.min(...lv)}–${Math.max(...lv)}` : "";
     const extra = U.mode === "fav" && !list.length ? "brak oznaczonych questów – rozwiń, by zobaczyć wszystkie dostępne" : "";
-    html += `<div class="pgrp" data-pg="${key}"><span class="meta">${open?"▾":"▸"}</span>
+    html += `<div class="pgrp" data-pg="${key}" data-z="${z}" draggable="true"><span class="drag" title="Przeciągnij, aby zmienić kolejność">⠿</span><span class="meta">${open?"▾":"▸"}</span>
       <button class="star${isFavZ(z)?" on":""}" data-zstar="${z}" title="${isFavZ(z)?"Usuń strefę z planu":"Dodaj strefę do planu"}">${isFavZ(z)?"★":"☆"}</button>
-      <span class="pn">${esc(zoneName(z))}</span><span class="meta">${band}${band?" · ":""}${list.length} ${plQ(list.length)}${extra?" · "+extra:""}</span></div>`;
+      <span class="pn">${esc(zoneName(z))}</span><span class="meta">${band}${band?" · ":""}${list.length} ${plQ(list.length)}${extra?" · "+extra:""}</span>
+      <span><button class="mv" data-mv="-1" data-mz="${z}" title="W górę">↑</button> <button class="mv" data-mv="1" data-mz="${z}" title="W dół">↓</button></span></div>`;
     if (open) {
       if (list.length) html += list.map(qrow).join("");
       else if (U.mode === "fav") {
@@ -1426,6 +1435,7 @@ function renderPlan(){
       ${U.mode!=="fav"?`<span class="meta">Poziom questa</span><input type="number" id="plan-lo" min="1" max="60" value="${lo}"> – <input type="number" id="plan-hi" min="1" max="60" value="${hi}">
         <button id="plan-reset" title="Domyślny zakres dla tego trybu">↺</button>`:""}
       <span class="meta">${cand.size} ${plQ(cand.size)} w ${order.length} ${plG(order.length)}</span>
+      ${manual?.length?`<button id="plan-autoorder" title="Przywróć automatyczną kolejność stref">↺ Kolejność automatyczna</button>`:`<span class="meta">Kolejność stref: przeciągnij ⠿ albo ↑↓</span>`}
     </div>
     <p class="hint" style="margin-top:0">${info}</p>
     ${html || `<div class="empty">${U.mode==="fav"?"Plan jest pusty – dodaj questy lub strefy gwiazdką ☆.":"Brak questów dla tych ustawień."}</div>`}`;
@@ -1434,9 +1444,28 @@ $("#plan").addEventListener("click", e => {
   const st = e.target.closest("[data-star]"); if (st) { e.stopPropagation(); toggleFavQ(+st.dataset.star); return; }
   const zs = e.target.closest("[data-zstar]"); if (zs) { e.stopPropagation(); toggleFavZ(+zs.dataset.zstar); return; }
   if (e.target.id === "plan-reset") { S.planUi.range = planDefaults(S.planUi.mode, char()); save(); renderPlan(); return; }
+  if (e.target.id === "plan-autoorder") { delete (planOf().order ||= {})[S.planUi.mode]; save(); renderPlan(); return; }
+  const mv = e.target.closest("[data-mv]"); if (mv) { e.stopPropagation(); movePlanZone(+mv.dataset.mz, +mv.dataset.mv); return; }
   const g = e.target.closest("[data-pg]"); if (g) { const k = g.dataset.pg; planOpen[k] = !(planOpen[k] ?? true); renderPlan(); return; }
   const q = e.target.closest("[data-open]"); if (q) { const id = +q.dataset.open; setView(freq(id) ? "daily" : "list"); select(id); }
 });
+// Przesunięcie strefy: o pozycję (↑↓) albo przed inną strefę (przeciąganie)
+function savePlanOrder(order){ (planOf().order ||= {})[S.planUi.mode] = order; save(); renderPlan(); }
+function movePlanZone(z, delta){
+  const order = JSON.parse($("#plan").dataset.order || "[]"), i = order.indexOf(z), j = i + delta;
+  if (i < 0 || j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j], order[i]]; savePlanOrder(order);
+}
+let dragZ = null;
+$("#plan").addEventListener("dragstart", e => { const g = e.target.closest?.(".pgrp"); if (!g) return; dragZ = +g.dataset.z; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragZ)); });
+$("#plan").addEventListener("dragover", e => { const g = e.target.closest?.(".pgrp"); if (!g || dragZ === null) return; e.preventDefault(); document.querySelectorAll("#plan .pgrp.over").forEach(x => x.classList.remove("over")); g.classList.add("over"); });
+$("#plan").addEventListener("dragleave", e => { const g = e.target.closest?.(".pgrp"); if (g && !g.contains(e.relatedTarget)) g.classList.remove("over"); });
+$("#plan").addEventListener("drop", e => {
+  const g = e.target.closest?.(".pgrp"); if (!g || dragZ === null) return; e.preventDefault();
+  const to = +g.dataset.z, order = JSON.parse($("#plan").dataset.order || "[]").filter(z => z !== dragZ);
+  order.splice(order.indexOf(to) < 0 ? order.length : order.indexOf(to), 0, dragZ); dragZ = null; savePlanOrder(order);
+});
+$("#plan").addEventListener("dragend", () => { dragZ = null; document.querySelectorAll("#plan .pgrp.over").forEach(x => x.classList.remove("over")); });
 $("#plan").addEventListener("change", e => {
   const U = S.planUi;
   if (e.target.id === "plan-mode") { U.mode = e.target.value; U.rangeMode = null; }
@@ -1464,11 +1493,11 @@ function fillSort(){
 }
 
 // ---------- reset filtrów: domyślnie „wszystko” ----------
-const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false, reward:"", faction:"", itype:"", slot:""};
-const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"], reward:["reward","faction"], itype:["itype"], slot:["slot"]};
-const fval = k => k === "itype" ? [...selectedItypes()].sort().join(",") : F[k].type === "checkbox" ? F[k].checked : F[k].value;
+const FDEF = {q:"", status:"", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false, reward:"", fit:false, faction:"", itype:"", slot:""};
+const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"], reward:["reward","faction"], fit:["fit"], itype:["itype"], slot:["slot"]};
+const fval = k => CGROUPS[k] ? [...groupSel(k)].sort().join(",") : F[k].type === "checkbox" ? F[k].checked : F[k].value;
 const fset = (k, v) => {
-  if (k === "itype") { const want = new Set(v ? v.split(",") : []); document.querySelectorAll("#f-itype input").forEach(i => i.checked = want.has(i.value)); return; }
+  if (CGROUPS[k]) { const want = new Set(v ? v.split(",") : []); document.querySelectorAll(CGROUPS[k] + " input").forEach(i => i.checked = want.has(i.value)); return; }
   if (F[k].type === "checkbox") F[k].checked = v; else F[k].value = v;
 };
 const isDefault = g => FKEYS[g].every(k => fval(k) === FDEF[k]);
@@ -1488,10 +1517,10 @@ $("#f-resetall").onclick = () => resetFilters(Object.keys(FKEYS));
 
 function refresh(keepScroll){
   computeReps(); setTimeout(whRefresh, 0);
-  F.faction.hidden = F.reward.value !== "rep";
+  F.faction.hidden = !groupSel("reward").has("rep");
   if (view==="zones") renderZones(); else if (view==="reps") renderReps(); else if (view==="plan") renderPlan(); else renderList(keepScroll);
   renderDetail(); renderStats(); updateResetButtons();
-  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:F.reward.value, faction:F.faction.value, itype:fval("itype"), slot:F.slot.value, view};
+  S.ui = {v:2, status:fval("status"), zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:fval("reward"), fit:F.fit.checked, faction:F.faction.value, itype:fval("itype"), slot:F.slot.value, view};
   save();
 }
 function setView(v){
@@ -1527,7 +1556,7 @@ $("#f-lvlchar").onclick = () => { const c=char(); if (!c) return; F.min.value=Ma
 let tmr; F.q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(()=>{ shown=200; refresh(); }, 120); };
 $("#f-itype").addEventListener("change", () => { shown = 200; refresh(); });
 F.slot.onchange = () => { shown = 200; refresh(); };
-for (const k of ["status","zone","min","max","mine","nw","rep","chain","reward","faction"]) F[k].onchange = () => { F.faction.hidden = F.reward.value !== "rep"; shown=200; refresh(); };
+for (const k of ["status","zone","min","max","mine","nw","rep","chain","reward","fit","faction"]) F[k].onchange = () => { shown=200; refresh(); };
 function buildFactionSelect(){
   const seen = {};
   for (const id of IDS) for (const [f,v] of Q[id].rep||[]) if (v > 0) seen[f] = (seen[f]||0) + 1;
@@ -1595,7 +1624,7 @@ $("#detail").addEventListener("input", e => {
 $("#zones").addEventListener("click", e => {
   const zs = e.target.closest("[data-zstar]"); if (zs) { e.stopPropagation(); toggleFavZ(+zs.dataset.zstar); return; }
   const z = e.target.closest("[data-z]"); if (!z) return;
-  F.zone.value = z.dataset.z; F.status.value = "todo"; shown=200; setView("list");
+  F.zone.value = z.dataset.z; fset("status", "a,avail,locked,rdy"); shown=200; setView("list");
 });
 document.addEventListener("keydown", e => {
   if (e.target.matches("input,textarea,select") || document.querySelector("dialog[open]")) { if (e.key==="Escape") e.target.blur(); return; }
@@ -1615,7 +1644,17 @@ if (matchMedia("(max-width:700px)").matches) $("#btn-filters").style.display="";
 // ---------- init ----------
 buildZoneSelect();
 const u = S.ui||{};
-if (u.status) F.status.value=u.status; if (u.zone!=null) F.zone.value=u.zone; if (u.min) F.min.value=u.min; if (u.max) F.max.value=u.max;
+buildCheckGroups();
+if (u.v === 2) { fset("status", u.status||""); fset("reward", u.reward||""); F.fit.checked = !!u.fit; }
+else {
+  // stare pojedyncze listy -> checkboxy; nowy użytkownik zaczyna od „Dostępne teraz”
+  const st = u.status === undefined ? "avail" : ({all:"", avail:"avail", todo:"a,avail,locked,rdy", a:"a,rdy", rdy:"rdy", d:"d", x:"x"}[u.status] ?? "");
+  fset("status", st);
+  const rw = u.reward || "";
+  if (rw === "fit") { F.fit.checked = true; u.reward = ""; }
+  else if (["item","xp","money","rep","none"].includes(rw)) { fset("reward", rw); u.reward = ""; }
+}
+if (u.zone!=null) F.zone.value=u.zone; if (u.min) F.min.value=u.min; if (u.max) F.max.value=u.max;
 if (u.mine!=null) F.mine.checked=u.mine; if (u.nw) F.nw.checked=u.nw; if (u.rep) F.rep.checked=u.rep; if (u.chain) F.chain.checked=u.chain;
 if (u.sort && !S.sorts) S.sorts = {list:u.sort};
 buildFactionSelect(); buildItypeBoxes();
@@ -1623,7 +1662,7 @@ buildFactionSelect(); buildItypeBoxes();
   if (old) { u.reward = ""; u.itype = old; } }
 if (u.itype) fset("itype", u.itype);
 buildSlotSelect(); if (u.slot) { F.slot.value = u.slot; if (F.slot.selectedIndex < 0) F.slot.value = ""; }
-if (u.reward) F.reward.value = u.reward; if (u.faction) F.faction.value = u.faction; F.faction.hidden = F.reward.value !== "rep";
+if (u.faction) F.faction.value = u.faction; F.faction.hidden = !groupSel("reward").has("rep");
 $("#opt-wh").checked = !!S.wh; if (S.wh) loadWowhead();
 $("#dbinfo").textContent = `Baza: ${DB.meta.quests} questów · ${DB.meta.source}${DB.meta.questiedb?" @ "+DB.meta.questiedb:""}`;
 renderChars();

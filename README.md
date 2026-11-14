@@ -24,6 +24,10 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
 - Widok **Strefy** z paskami postępu i własnym sortowaniem (poziom, nazwa, postęp, dostępne, do zrobienia).
 - Zakładka **Daily** (! na niebiesko): questy dzienne i tygodniowe osobno. Status „ukończony” zeruje się po resecie.
 - Reset każdego filtra osobno (↺) i przycisk „Resetuj wszystkie”. Reset przywraca stan „wszystko”.
+- **Status** jako checkboxy z licznikami: Dostępne teraz, Zablokowane (brak wcześniejszych questów lub poziomu), W toku,
+  Do oddania, Ukończone, Pominięte. Zaznaczone łączą się przez „lub”, a brak zaznaczenia oznacza wszystkie.
+- **Nagroda** jako checkboxy: Przedmiot, XP, Pieniądze, Reputacja (z wyborem frakcji), Bez znanej nagrody. Do tego osobny
+  checkbox „Tylko przedmioty dla mojej klasy”, który zawęża przedmioty także w filtrach rodzaju i slotu.
 - **Nagrody** w każdym wierszu: XP przeliczone na poziom postaci, pieniądze (z gry), reputacja i małe ikony
   przedmiotów z dymkiem (typ, item level, wymagany poziom, czy pasuje do klasy). Filtr „Nagroda” (przedmiot dla mojej
   klasy, XP, pieniądze, reputacja z wyborem frakcji) i sortowanie „XP – najwięcej”.
@@ -45,7 +49,8 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
   - **Trasa: Profesje**: questy wymagające profesji albo z jej kategorii. „Craftsman's Writ” są osobno, bo baza nie
     przypisuje im profesji.
   - **Trasa: Gold**: questy o znanej nagrodzie pieniężnej (uczy się z gry przez addon).
-  Kolejność jest automatyczna: strefy wg poziomu, questy wg poziomu i kroków łańcucha. Sum XP celowo nie ma, bo XP
+  Kolejność stref można ustawić ręcznie: przeciąganie ⠿ albo ↑↓, osobno dla każdego trybu i postaci, z powrotem do
+  kolejności automatycznej. Bez ręcznej kolejności strefy są ułożone wg poziomu, a questy wg poziomu i kroków łańcucha. Sum XP celowo nie ma, bo XP
   maleje wraz z poziomem postaci.
 - Opcjonalnie **ikony i dymki z Wowhead** (oficjalny skrypt podpowiedzi, ładowany w Twojej przeglądarce, wymaga internetu).
 - **Synchronizacja z grą** przez addon: przyjęte, oddane, porzucone questy i „cele wykonane – do oddania”.
