@@ -72,6 +72,14 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
    `<folder WoW: Forever>\WTF\Account\<KONTO>\SavedVariables\ForeverQuestSync.lua`.
    W Chrome i Edge wybierz „Zezwalaj przy każdej wizycie”, żeby tracker sam odświeżał dane.
 
+**Automatyczna kopia Twoich danych.** Tracker łączy się z całym folderem `SavedVariables` (wystarczy wskazać `WTF`,
+właściwy folder znajdzie sam). Czyta z niego dane z gry i sam zapisuje tam plik `WoWForeverLQT-tracker.json`,
+kilka sekund po każdej zmianie. W kopii są notatki, ręczne statusy, plan, ulubione i ukryte reputacje, ręcznie oznaczone
+questy dzienne i ustawienia. Raz na godzinę poprzednia wersja trafia do `WoWForeverLQT-tracker.prev.json`.
+Kopia przetrwa czyszczenie przeglądarki oraz aktualizacje trackera i addonu. Po wyczyszczeniu przeglądarki albo na
+nowym komputerze wystarczy podłączyć folder: tracker sam ją odtworzy. Jeśli kopia jest nowsza niż dane w przeglądarce
+(np. z innej przeglądarki), wygrywa kopia, a lokalne dane zapisują się obok jako `…before-restore-….json`.
+
 **Podłączanie automatyczne.** Plik wskazujesz tylko raz. Chrome i Edge mają wspólną pamięć dla wszystkich plików HTML
 otwieranych z dysku. Nowa wersja trackera łączy się więc sama, nawet zapisana w innym folderze albo pod inną nazwą.
 Postęp też zostaje. Jeśli przeglądarka poprosi o ponowną zgodę (np. po restarcie), pokaże baner

@@ -7,6 +7,7 @@ ForeverQuestSync.lua
 *.lua.bak
 # Kopie postępu eksportowane z trackera (przycisk 💾)
 wow-forever-postep-*.json
+WoWForeverLQT-tracker*.json
 # Lokalne wzorce prywatności (Twoje dane do wykrywania – zostają tylko lokalnie)
 .privacy-patterns.local
 # Zrzuty ekranu, archiwa do wysyłki, pliki systemowe

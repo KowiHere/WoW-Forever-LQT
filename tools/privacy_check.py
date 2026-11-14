@@ -57,7 +57,7 @@ def main():
     for path in files(all_files):
         if path in SKIP:
             continue
-        if re.search(r"(^|/)(WTF|SavedVariables)(/|$)", path) or re.search(r"wow-forever-postep-.*\.json$", path):
+        if re.search(r"(^|/)(WTF|SavedVariables)(/|$)", path) or re.search(r"(wow-forever-postep-.*|WoWForeverLQT-tracker.*)\.json$", path):
             problems.append((path, "plik z danymi gry/postępu", path))
             continue
         try:

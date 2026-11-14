@@ -136,6 +136,8 @@ code{background:#110e0a;border:1px solid var(--line);border-radius:4px;padding:0
 .drop{border:2px dashed var(--gold)!important}
 #reconnect{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:20;background:#2b2314;border:1px solid var(--gold);border-radius:10px;padding:10px 14px;box-shadow:0 8px 24px #000a;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:min(720px,95vw)}
 #reconnect[hidden]{display:none}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:30;background:#2b2314;border:1px solid var(--green);border-radius:10px;padding:10px 16px;box-shadow:0 8px 24px #000a;max-width:min(680px,95vw)}
+#toast[hidden]{display:none}
 .fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .fhead b{color:var(--gold);font-size:13px;letter-spacing:.4px;text-transform:uppercase}
 button.mini{padding:2px 8px;font-size:12px}
@@ -252,6 +254,10 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
 <dialog id="dlg-char">
   <form method="dialog">
     <h3 style="margin:0 0 6px;color:var(--gold)" id="dlg-char-title">Postać</h3>
+    <div id="c-restore" class="hint" style="border:1px solid var(--line);border-radius:6px;padding:8px;margin:4px 0 8px" hidden>
+      Grasz już z addonem albo wyczyściłeś przeglądarkę? Podłącz folder z gry – tracker sam utworzy postacie i odtworzy Twoje notatki, plan i statusy z kopii.
+      <div style="margin-top:6px"><button type="button" id="c-folder" class="primary">Podłącz folder SavedVariables</button></div>
+    </div>
     <label>Imię</label><input type="text" id="c-name" required>
     <label>Rasa</label><select id="c-race"></select>
     <label>Klasa</label><select id="c-class"></select>
@@ -266,7 +272,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
 
 <dialog id="dlg-io">
   <h3 style="margin:0 0 6px;color:var(--gold)">Kopia zapasowa postępu</h3>
-  <p class="hint">Postęp jest zapisywany automatycznie w tej przeglądarce. Eksportuj go, żeby przenieść na inny komputer.</p>
+  <p class="hint">Postęp jest zapisywany automatycznie w tej przeglądarce, a po podłączeniu folderu SavedVariables (okno „Gra”) także w pliku <code>WoWForeverLQT-tracker.json</code> obok danych addonu – ta kopia odtwarza się sama. Ręczny eksport przydaje się tylko do przeniesienia danych bez folderu gry albo w przeglądarce innej niż Chrome/Edge.</p>
   <div class="dlgbtns" style="justify-content:flex-start;flex-wrap:wrap">
     <button id="io-export" class="primary">Eksportuj (JSON)</button>
     <button id="io-import">Importuj…</button>
@@ -282,22 +288,25 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <li>Skopiuj folder <code>ForeverQuestSync</code> do <code>&lt;folder WoW: Forever&gt;\Interface\AddOns\</code> i włącz addon na ekranie wyboru postaci.</li>
     <li>Graj normalnie. Addon nie ma żadnych komend ani okienek, działa w tle. Jedyna przydatna komenda to <code>/reload</code>, wbudowana w grę.</li>
     <li>Gra zapisuje dane na dysk przy <b>wylogowaniu, zmianie postaci, wyjściu z gry</b> i przy <code>/reload</code>. Wtedy tracker zaktualizuje się sam.</li>
-    <li>Plik: <code>&lt;folder WoW: Forever&gt;\WTF\Account\&lt;KONTO&gt;\SavedVariables\ForeverQuestSync.lua</code></li>
+    <li>Folder: <code>&lt;folder WoW: Forever&gt;\WTF\Account\&lt;KONTO&gt;\SavedVariables</code> (wystarczy wskazać <code>WTF</code> – tracker sam znajdzie plik <code>ForeverQuestSync.lua</code>).</li>
+    <li>W tym samym folderze tracker sam zapisuje kopię Twoich notatek, planu i statusów (<code>WoWForeverLQT-tracker.json</code>) – po wyczyszczeniu przeglądarki albo na nowym komputerze wystarczy znów podłączyć folder.</li>
   </ol>
   <div class="dlgbtns" style="justify-content:flex-start;flex-wrap:wrap">
-    <button id="sync-watch" class="primary">Połącz z plikiem (auto-odświeżanie)</button>
+    <button id="sync-watch" class="primary" title="Wskaż folder WTF\Account\<KONTO>\SavedVariables (albo sam WTF – tracker znajdzie właściwy)">Połącz z folderem SavedVariables</button>
     <button id="sync-resume" style="display:none" class="primary">Wznów obserwowanie</button>
     <button id="sync-manual">Wczytaj plik ręcznie…</button>
     <button id="sync-stop" style="display:none">Rozłącz</button>
     <input type="file" id="sync-file" accept=".lua,text/plain" hidden>
   </div>
   <p class="hint">W Chrome/Edge przy pytaniu o dostęp wybierz <b>„Zezwalaj przy każdej wizycie”</b>. Wtedy obserwowanie wznawia się samo po każdym otwarciu trackera.</p>
+  <p class="hint" id="backup-status"></p>
   <p class="hint" id="sync-status">Możesz też przeciągnąć plik ForeverQuestSync.lua na to okno.</p>
   <div id="sync-summary"></div>
   <div class="dlgbtns"><button id="sync-close">Zamknij</button></div>
 </dialog>
 
 <div id="tip" hidden></div>
+<div id="toast" hidden></div>
 <script id="db" type="application/json">__DB_JSON__</script>
 <script>
 "use strict";
@@ -559,7 +568,13 @@ function load(){
   try { const s = JSON.parse(localStorage.getItem(STORE_KEY)); if (s && s.chars) return s; } catch(e){}
   return {chars:[], active:null, progress:{}, ui:{}};
 }
-function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+// save() = zmiana treści (notatki, statusy, plan…): podbija znacznik czasu i planuje automatyczną kopię.
+// save(false) = tylko stan interfejsu (filtry, widok) – kopia też się zapisze, ale bez podbijania znacznika.
+function save(content = true){
+  if (content) S.savedAt = Date.now();
+  localStorage.setItem(STORE_KEY, JSON.stringify(S));
+  if (typeof scheduleBackup === "function") scheduleBackup();
+}
 const char = () => S.chars.find(c=>c.id===S.active) || null;
 const prog = () => (S.progress[S.active] ||= {});
 // ---------- questy dzienne / tygodniowe ----------
@@ -922,6 +937,7 @@ function openCharDialog(edit){
   $("#c-class").innerHTML = CLASSES.map(x=>`<option>${x.n}</option>`).join("");
   $("#c-name").value = c?.name || ""; $("#c-race").value = c?.race || "HUMAN"; $("#c-class").value = c?.cls || "Wojownik"; $("#c-level").value = c?.level || 1;
   $("#c-del").style.display = c ? "" : "none";
+  $("#c-restore").hidden = !!c || S.chars.length > 0 || !canFolder;
   d.returnValue = ""; d.showModal();
   d.onclose = () => {
     if (d.returnValue === "del" && c) {
@@ -935,6 +951,7 @@ function openCharDialog(edit){
   };
 }
 $("#c-del").onclick = () => { $("#dlg-char").close("del"); };
+$("#c-folder").onclick = () => { $("#dlg-char").close("cancel"); pickFolder(); };
 
 // ---------- import / export ----------
 $("#menu-io").onclick = () => $("#dlg-io").showModal();
@@ -1135,9 +1152,14 @@ function renderSyncSummary(){
     ${ev?`<div class="evlist">${ev}</div>`:""}`;
 }
 
-// ---------- game sync: file watching (File System Access API, Chrome/Edge) ----------
-const canWatch = "showOpenFilePicker" in window;
-let watchHandle = null, watchTimer = null, watchLast = 0;
+// ---------- połączenie z grą i automatyczna kopia (File System Access API, Chrome/Edge) ----------
+// Użytkownik raz wskazuje folder SavedVariables. Z tego folderu tracker czyta ForeverQuestSync.lua (dane z gry)
+// i sam zapisuje tam kopię własnych danych (notatki, plan, statusy, ustawienia) – plik przetrwa czyszczenie
+// przeglądarki oraz aktualizacje trackera i addonu. Po ponownym podłączeniu kopia wraca automatycznie.
+const canWatch = "showOpenFilePicker" in window, canFolder = "showDirectoryPicker" in window;
+const SV_NAME = "ForeverQuestSync.lua", BACKUP_NAME = "WoWForeverLQT-tracker.json", BACKUP_PREV = "WoWForeverLQT-tracker.prev.json";
+let link = null; // {kind: "dir" | "file", h}
+let watchTimer = null, watchLast = 0, watchMisses = 0;
 function idb(){ return new Promise((res, rej) => { const r = indexedDB.open("wowf-tracker", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function kv(key, value){
   try { const d = await idb(); return await new Promise((res, rej) => { const tx = d.transaction("kv", value===undefined?"readonly":"readwrite"); const st = tx.objectStore("kv");
@@ -1145,81 +1167,162 @@ async function kv(key, value){
   catch { return undefined; }
 }
 function setSyncStatus(msg, state){ $("#sync-status").textContent = msg; const d = $("#sync-dot"); d.className = "dot" + (state==="on"?" on":state==="warn"?" warn":""); }
+let toastTimer = null;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 6000); }
 async function loadSyncText(text, label){
   try { const res = applySync(parseLuaSV(text)); const r = res.find(x=>x.c.id===S.active) || res[0];
     const changes = r && !r.same ? (r.done.length + r.active.length + r.abandoned.length) : 0;
-    setSyncStatus(`${label}: wczytano ${new Date().toLocaleTimeString("pl-PL")}${changes?` · ${changes} zmian`:" · bez zmian"}`, watchHandle ? "on" : "");
+    setSyncStatus(`${label}: wczytano ${new Date().toLocaleTimeString("pl-PL")}${changes?` · ${changes} zmian`:" · bez zmian"}`, link ? "on" : "");
   } catch (e) { setSyncStatus(`${label}: błąd odczytu (${e.message}). Spróbuję ponownie.`, "warn"); }
 }
-let watchMisses = 0;
+async function svFile(){ return link.kind === "dir" ? (await link.h.getFileHandle(SV_NAME)).getFile() : link.h.getFile(); }
 async function pollWatch(){
-  if (!watchHandle) return;
+  if (!link) return;
   try {
-    const f = await watchHandle.getFile();
+    const f = await svFile();
     if (watchMisses) { watchMisses = 0; setSyncStatus(`Obserwuję ${f.name}.`, "on"); }
     if (f.lastModified !== watchLast) { watchLast = f.lastModified; await loadSyncText(await f.text(), "Plik " + f.name); }
   } catch (e) {
     // Gra zapisuje plik, podmieniając go – przez chwilę może go nie być. Czekamy dalej.
     if (e.name === "NotFoundError" || e.name === "NotReadableError" || e.name === "InvalidStateError") {
       watchMisses++;
-      if (watchMisses === 30) setSyncStatus("Nie widzę pliku od minuty – czy addon jest włączony i postać się wylogowała? Czekam dalej…", "warn");
+      if (watchMisses === 30) setSyncStatus(`Nie widzę pliku ${SV_NAME} od minuty – czy addon jest włączony i postać się wylogowała? Czekam dalej…`, "warn");
       return;
     }
-    setSyncStatus("Przeglądarka cofnęła dostęp do pliku.", "warn"); stopWatch(false); showReconnect();
+    setSyncStatus("Przeglądarka cofnęła dostęp do plików.", "warn"); stopWatch(false); showReconnect();
   }
 }
-function startWatch(h){
-  hideReconnect();
-  watchHandle = h; watchMisses = 0; watchLast = 0; clearInterval(watchTimer); watchTimer = setInterval(pollWatch, 2000); pollWatch();
-  $("#sync-stop").style.display = ""; $("#sync-resume").style.display = "none";
-  setSyncStatus(`Obserwuję ${h.name} – zmiany wczytają się same po /reload lub wylogowaniu.`, "on");
+// ----- automatyczna kopia danych trackera -----
+let backupTimer = null, backupBusy = false, lastPrevAt = 0, lastBackupAt = 0;
+function scheduleBackup(){ if (link?.kind !== "dir") return; clearTimeout(backupTimer); backupTimer = setTimeout(writeBackup, 1500); }
+async function writeText(name, text){ const fh = await link.h.getFileHandle(name, {create:true}); const w = await fh.createWritable(); await w.write(text); await w.close(); }
+async function readJson(name){ try { const f = await (await link.h.getFileHandle(name)).getFile(); return JSON.parse(await f.text()); } catch { return null; } }
+async function writeBackup(){
+  if (link?.kind !== "dir") return;
+  if (backupBusy) { scheduleBackup(); return; }
+  backupBusy = true;
+  try {
+    // raz na godzinę poprzednia wersja kopii trafia do pliku .prev (zabezpieczenie przed pomyłką)
+    if (Date.now() - lastPrevAt > 3600e3) {
+      try { const old = await (await link.h.getFileHandle(BACKUP_NAME)).getFile(); if (old.size) await writeText(BACKUP_PREV, await old.text()); } catch {}
+      lastPrevAt = Date.now();
+    }
+    await writeText(BACKUP_NAME, JSON.stringify({app:"wow-forever-lqt", v:1, savedAt: S.savedAt || Date.now(), state: S}));
+    lastBackupAt = Date.now(); updateBackupStatus();
+  } catch (e) { updateBackupStatus("Nie udało się zapisać kopii: " + e.message); }
+  finally { backupBusy = false; }
 }
-function stopWatch(forget){ clearInterval(watchTimer); watchHandle = null; $("#sync-stop").style.display = "none"; if (forget) { kv("handle", null); setSyncStatus("Rozłączono.", ""); } }
-$("#sync-watch").onclick = async () => {
-  if (!canWatch) { alert("Ta przeglądarka nie obsługuje obserwowania plików. Użyj Chrome/Edge albo wczytuj plik ręcznie."); return; }
-  try { const prev = await kv("handle");
-    const [h] = await window.showOpenFilePicker({id:"fqt-savedvariables", ...(prev?{startIn:prev}:{}), types:[{description:"SavedVariables (.lua)", accept:{"text/plain":[".lua"]}}]}); await kv("handle", h); startWatch(h); }
-  catch (e) { if (e.name !== "AbortError") setSyncStatus("Nie udało się otworzyć pliku: " + e.message, "warn"); }
-};
+function updateBackupStatus(err){
+  const el = $("#backup-status"); if (!el) return;
+  el.textContent = err ? err
+    : link?.kind === "dir" ? `Automatyczna kopia: ${lastBackupAt ? "zapisano " + new Date(lastBackupAt).toLocaleTimeString("pl-PL") : "włączona"} (${BACKUP_NAME} w folderze SavedVariables).`
+    : canFolder ? "Automatyczna kopia wyłączona – połącz folder SavedVariables (przycisk powyżej)." : "Ta przeglądarka nie zapisuje plików – użyj Chrome/Edge albo eksportuj ręcznie (💾).";
+}
+// Po podłączeniu folderu: kopia z dysku wraca, jeśli przeglądarka jest pusta albo kopia jest nowsza
+async function restoreFromBackup(){
+  const b = await readJson(BACKUP_NAME);
+  if (!b?.state?.chars) { scheduleBackup(); return; } // brak kopii – zapisz obecny stan
+  const localEmpty = !S.chars.length;
+  const backupNewer = (b.savedAt || 0) > (S.savedAt || 0) + 5000;
+  if (localEmpty || backupNewer) {
+    if (!localEmpty) { try { await writeText(`WoWForeverLQT-tracker.before-restore-${new Date().toISOString().slice(0,16).replace(/[:T]/g,"-")}.json`, JSON.stringify({app:"wow-forever-lqt", v:1, savedAt:S.savedAt, state:S})); } catch {} }
+    S = b.state; S.savedAt = b.savedAt || Date.now();
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+    _facByName = null; renderChars(); refresh();
+    toast(localEmpty ? "Przywrócono Twoje dane z automatycznej kopii w folderze SavedVariables." : "Wczytano nowszą kopię danych z folderu SavedVariables (poprzednie dane z przeglądarki zapisano obok jako „before-restore”).");
+  } else scheduleBackup();
+}
+// Użytkownik mógł wskazać WTF albo folder konta – szukamy SavedVariables z ForeverQuestSync.lua (najnowszy)
+async function findSavedVariables(dir, depth = 0){
+  try { await dir.getFileHandle(SV_NAME); return dir; } catch {}
+  if (depth >= 4) return null;
+  let best = null, bestTime = -1;
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind !== "directory") continue;
+    const found = await findSavedVariables(h, depth + 1);
+    if (found) { const t = (await (await found.getFileHandle(SV_NAME)).getFile()).lastModified; if (t > bestTime) { best = found; bestTime = t; } }
+  }
+  return best;
+}
+async function startWatch(l){
+  hideReconnect();
+  link = l; watchMisses = 0; watchLast = 0; clearInterval(watchTimer);
+  $("#sync-stop").style.display = ""; $("#sync-resume").style.display = "none";
+  if (l.kind === "dir") await restoreFromBackup();
+  watchTimer = setInterval(pollWatch, 2000); pollWatch();
+  setSyncStatus(l.kind === "dir" ? `Połączono z folderem ${l.h.name} – dane z gry wczytają się same po /reload lub wylogowaniu.` : `Obserwuję ${l.h.name} (bez automatycznej kopii – połącz folder).`, "on");
+  updateBackupStatus();
+  if (l.kind === "file" && canFolder) showReconnect();
+}
+function stopWatch(forget){
+  clearInterval(watchTimer); link = null; $("#sync-stop").style.display = "none"; updateBackupStatus();
+  if (forget) { kv("dir", null); kv("handle", null); setSyncStatus("Rozłączono.", ""); }
+}
+async function pickFolder(){
+  if (!canFolder) { alert("Ta przeglądarka nie obsługuje dostępu do folderów. Użyj Chrome lub Edge albo wczytuj plik ręcznie."); return; }
+  try {
+    const prev = (await kv("dir")) || (await kv("handle"));
+    const picked = await window.showDirectoryPicker({id:"fqt-savedvariables", mode:"readwrite", ...(prev?{startIn:prev}:{})});
+    const dir = await findSavedVariables(picked);
+    if (!dir) { setSyncStatus(`W wybranym folderze nie ma ${SV_NAME}. Wskaż folder WTF\\Account\\<KONTO>\\SavedVariables (albo WTF – znajdę go sam).`, "warn"); return; }
+    if ((await dir.requestPermission({mode:"readwrite"})) !== "granted") return;
+    await kv("dir", dir); await kv("handle", null);
+    await startWatch({kind:"dir", h:dir});
+  } catch (e) { if (e.name !== "AbortError") setSyncStatus("Nie udało się otworzyć folderu: " + e.message, "warn"); }
+}
+$("#sync-watch").onclick = pickFolder;
 $("#sync-resume").onclick = async () => { reconnectMode = "permission"; await doReconnect(); };
 $("#sync-stop").onclick = () => stopWatch(true);
 $("#sync-manual").onclick = () => $("#sync-file").click();
 $("#sync-file").onchange = async e => { const f = e.target.files[0]; if (f) await loadSyncText(await f.text(), "Plik " + f.name); e.target.value = ""; };
-$("#menu-sync").onclick = () => { renderSyncSummary(); $("#dlg-sync").showModal(); };
+$("#menu-sync").onclick = () => { renderSyncSummary(); updateBackupStatus(); $("#dlg-sync").showModal(); };
 $("#sync-close").onclick = () => $("#dlg-sync").close();
-$("#sync-summary").addEventListener("click", e => { const l = e.target.closest("[data-sq]"); if (l) { $("#dlg-sync").close(); setView("list"); select(+l.dataset.sq); } });
+$("#sync-summary").addEventListener("click", e => { const l = e.target.closest("[data-sq]"); if (l) { $("#dlg-sync").close(); openQuest(+l.dataset.sq); } });
 document.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
 document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
 document.addEventListener("drop", async e => {
   e.preventDefault(); document.body.classList.remove("drop");
   const item = e.dataTransfer.items?.[0];
-  if (item && item.getAsFileSystemHandle) { try { const h = await item.getAsFileSystemHandle(); if (h?.kind === "file") { await kv("handle", h); startWatch(h); return; } } catch {} }
+  if (item && item.getAsFileSystemHandle) { try {
+    const h = await item.getAsFileSystemHandle();
+    if (h?.kind === "directory") { const dir = await findSavedVariables(h); if (dir && (await dir.requestPermission({mode:"readwrite"})) === "granted") { await kv("dir", dir); await startWatch({kind:"dir", h:dir}); return; } }
+    if (h?.kind === "file") { await kv("handle", h); await startWatch({kind:"file", h}); return; }
+  } catch {} }
   const f = e.dataTransfer.files[0]; if (f) await loadSyncText(await f.text(), "Plik " + f.name);
 });
-// ---------- automatyczne podłączanie pliku postaci ----------
-// Uchwyt pliku jest zapamiętany w przeglądarce (wspólny dla wszystkich lokalnych plików HTML w Chrome/Edge),
-// więc nowa wersja trackera – zapisana gdziekolwiek – łączy się sama. Jeśli przeglądarka wymaga ponownej
-// zgody, wystarczy jedno kliknięcie: w baner albo w dowolne miejsce strony.
-let reconnectMode = null; // "permission" | "pick"
+// ---------- automatyczne podłączanie ----------
+// Uchwyt folderu jest zapamiętany w przeglądarce (wspólny dla wszystkich lokalnych plików HTML w Chrome/Edge),
+// więc nowa wersja trackera łączy się sama. Jeśli przeglądarka wymaga ponownej zgody – jedno kliknięcie.
+let reconnectMode = null; // "permission" | "pick" | "upgrade"
 function hideReconnect(){ reconnectMode = null; $("#reconnect").hidden = true; }
 async function showReconnect(){
-  const h = await kv("handle");
-  if (h) {
+  const d = await kv("dir"), h = await kv("handle");
+  if (d && !link) {
+    reconnectMode = "permission";
+    $("#reconnect-text").textContent = `🔗 Folder ${d.name} jest zapamiętany – przeglądarka prosi o ponowną zgodę (dane z gry + automatyczna kopia).`;
+    $("#reconnect-go").textContent = "Połącz (1 klik)";
+  } else if (h && !link) {
     reconnectMode = "permission";
     $("#reconnect-text").textContent = `🔗 Plik postaci ${h.name} jest zapamiętany – przeglądarka prosi o ponowną zgodę.`;
     $("#reconnect-go").textContent = "Połącz (1 klik)";
-  } else if (S.chars.some(c => c.wowKey)) {
+  } else if (link?.kind === "file" && canFolder) {
+    reconnectMode = "upgrade";
+    $("#reconnect-text").textContent = "💾 Włącz automatyczną kopię Twoich notatek, planu i statusów: wskaż folder SavedVariables (ten, w którym jest ForeverQuestSync.lua).";
+    $("#reconnect-go").textContent = "Wskaż folder";
+  } else if (!link && S.chars.some(c => c.wowKey)) {
     reconnectMode = "pick";
-    $("#reconnect-text").textContent = "🔗 Masz postać połączoną z grą, ale ta przeglądarka nie zna jeszcze pliku ForeverQuestSync.lua.";
-    $("#reconnect-go").textContent = "Wskaż plik";
+    $("#reconnect-text").textContent = "🔗 Masz postać połączoną z grą, ale ta przeglądarka nie zna jeszcze folderu SavedVariables.";
+    $("#reconnect-go").textContent = "Wskaż folder";
   } else return;
   $("#reconnect").hidden = false;
 }
 async function doReconnect(){
   const mode = reconnectMode; if (!mode) return;
-  if (mode === "pick") { hideReconnect(); $("#sync-watch").click(); return; }
+  if (mode === "pick" || mode === "upgrade") { hideReconnect(); pickFolder(); return; }
+  const d = await kv("dir");
+  if (d) { try { if ((await d.requestPermission({mode:"readwrite"})) === "granted") await startWatch({kind:"dir", h:d}); } catch {} return; }
   const h = await kv("handle"); if (!h) return hideReconnect();
-  try { if ((await h.requestPermission({mode:"read"})) === "granted") startWatch(h); } catch {}
+  try { if ((await h.requestPermission({mode:"read"})) === "granted") await startWatch({kind:"file", h}); } catch {}
 }
 $("#reconnect-go").onclick = e => { e.stopPropagation(); doReconnect(); };
 $("#reconnect-close").onclick = e => { e.stopPropagation(); hideReconnect(); };
@@ -1230,14 +1333,15 @@ function reconnectOnFirstClick(e){
   doReconnect();
 }
 document.addEventListener("pointerdown", reconnectOnFirstClick, true);
+// Przeglądarka nie powinna sama usuwać danych trackera przy braku miejsca
+try { navigator.storage?.persist?.(); } catch {}
 (async () => {
-  if (!canWatch) { $("#sync-watch").title = "Wymaga Chrome lub Edge"; return; }
-  const h = await kv("handle");
-  if (!h) { showReconnect(); return; }
-  try { if ((await h.queryPermission({mode:"read"})) === "granted") { startWatch(h); return; } } catch {}
-  $("#sync-resume").style.display = "";
-  setSyncStatus(`Plik ${h.name} jest zapamiętany – potrzebna ponowna zgoda przeglądarki.`, "warn");
-  showReconnect();
+  if (!canWatch) { $("#sync-watch").title = "Wymaga Chrome lub Edge"; updateBackupStatus(); return; }
+  const d = await kv("dir"), h = await kv("handle");
+  try { if (d && (await d.queryPermission({mode:"readwrite"})) === "granted") { await startWatch({kind:"dir", h:d}); return; } } catch {}
+  try { if (!d && h && (await h.queryPermission({mode:"read"})) === "granted") { await startWatch({kind:"file", h}); return; } } catch {}
+  if (d || h) { $("#sync-resume").style.display = ""; setSyncStatus(`${(d||h).name} jest zapamiętany – potrzebna ponowna zgoda przeglądarki.`, "warn"); }
+  showReconnect(); updateBackupStatus();
 })();
 
 // ---------- tracker reputacji ----------
@@ -1578,7 +1682,7 @@ function refresh(keepScroll){
   if (view==="zones") renderZones(); else if (view==="reps") renderReps(); else if (view==="plan") renderPlan(); else renderList(keepScroll);
   renderDetail(); renderStats(); updateResetButtons();
   S.ui = {v:3, status:fval("status"), zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:fval("reward"), fit:F.fit.checked, faction:F.faction.value, itype:fval("itype"), slot:F.slot.value, view};
-  save();
+  save(false);
 }
 function setView(v){
   view = v;
