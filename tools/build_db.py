@@ -585,7 +585,8 @@ def main():
             if extra:
                 for key, idx in (("c", 12), ("sc", 13), ("il", 9), ("rl", 10)):
                     v = r.get(idx)
-                    if isinstance(v, int) and v:
+                    # klasa/podklasa 0 to prawdziwe wartości (konsumpcyjne, biżuteria) – nie pomijać
+                    if isinstance(v, int) and (v or key in ("c", "sc")):
                         e[key] = v
             if spawn_idx:
                 s = first_spawn(r.get(spawn_idx))

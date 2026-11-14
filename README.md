@@ -26,7 +26,10 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
 - Reset każdego filtra osobno (↺) i przycisk „Resetuj wszystkie”. Reset przywraca stan „wszystko”.
 - **Nagrody** w każdym wierszu: XP przeliczone na poziom postaci, pieniądze (z gry), reputacja i małe ikony
   przedmiotów z dymkiem (typ, item level, wymagany poziom, czy pasuje do klasy). Filtr „Nagroda” (przedmiot dla mojej
-  klasy, broń, zbroja, biżuteria, XP, pieniądze, reputacja z wyborem frakcji) i sortowanie „XP – najwięcej”.
+  klasy, XP, pieniądze, reputacja z wyborem frakcji) i sortowanie „XP – najwięcej”.
+- Filtr **„Rodzaj przedmiotu w nagrodzie”** jako checkboxy: broń biała, broń dystansowa, tkanina, skóra, kolczuga, płyta,
+  tarcza/relikwia, biżuteria, mikstury i jedzenie, torby, materiały, przepisy, inne. Zaznaczone rodzaje łączą się przez
+  „lub”. Razem z „Przedmiot dla mojej klasy” liczą się tylko przedmioty pasujące do klasy.
 - Opcjonalnie **ikony i dymki z Wowhead** (oficjalny skrypt podpowiedzi, ładowany w Twojej przeglądarce, wymaga internetu).
 - **Synchronizacja z grą** przez addon: przyjęte, oddane, porzucone questy i „cele wykonane – do oddania”.
 - Kopia zapasowa postępu (eksport i import JSON).

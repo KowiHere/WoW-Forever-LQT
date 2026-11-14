@@ -94,8 +94,14 @@ button.mini{padding:2px 8px;font-size:12px}
 button.mini:disabled{opacity:.4;cursor:default;border-color:var(--line)}
 .rst{background:none;border:none;color:var(--gold);padding:0 4px;font-size:13px;cursor:pointer;visibility:hidden;text-transform:none}
 .rst.on{visibility:visible}
-aside label .rst{float:right}
+aside label:not(.check){display:flex;justify-content:space-between;align-items:center;gap:6px}
+aside label .rst{float:none}
 aside .check .rst{margin-left:auto;float:none}
+.itypes{display:flex;flex-direction:column}
+aside .itypes label{display:flex;gap:6px;align-items:center;margin:1px 0;padding:1px 2px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;border-radius:4px}
+aside .itypes label:hover{background:#2a2318}
+.itypes .ico{width:16px;height:16px;cursor:pointer}.itypes .ico svg{width:11px;height:11px}
+.itypes .cnt{color:var(--muted);font-size:11px;margin-left:auto}
 .qsearch{display:flex;gap:4px;align-items:center}.qsearch input{flex:1;min-width:0}
 .nm.daily{color:var(--blue)}
 .dq{display:inline-block;color:var(--blue);font-weight:800;margin-right:4px}
@@ -180,16 +186,14 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
       <option value="">Wszystkie</option>
       <option value="item">Z przedmiotem</option>
       <option value="fit">Przedmiot dla mojej klasy</option>
-      <option value="weapon">Broń</option>
-      <option value="armor">Zbroja / tarcza</option>
-      <option value="jewel">Biżuteria i inne do założenia</option>
-      <option value="other">Mikstury, torby, materiały, przepisy</option>
       <option value="xp">Z doświadczeniem (XP)</option>
       <option value="money">Z pieniędzmi (znane z gry)</option>
       <option value="rep">Z reputacją</option>
       <option value="none">Bez znanej nagrody</option>
     </select>
     <select id="f-faction" style="margin-top:6px" hidden></select>
+    <label>Rodzaj przedmiotu w nagrodzie <button class="rst" data-reset="itype" title="Odznacz wszystkie">↺</button></label>
+    <div id="f-itype" class="itypes"></div>
     <label>Sortuj <span class="meta" id="sort-scope" style="text-transform:none;letter-spacing:0"></span></label>
     <select id="f-sort"></select>
     <div id="stats"></div>
@@ -395,6 +399,42 @@ function matchesReward(id, c){
   return true;
 }
 
+// ---------- rodzaje przedmiotów (filtr checkboxów) ----------
+const RANGED_SUB = [2,3,16,18,19]; // łuk, broń palna, miotana, kusza, różdżka
+const ITYPES = [
+  ["melee",  "Broń biała",       "weapon", "weapon", it => it.c === 2 && !RANGED_SUB.includes(it.sc)],
+  ["ranged", "Broń dystansowa",  "bow",    "weapon", it => it.c === 2 && RANGED_SUB.includes(it.sc)],
+  ["cloth",  "Tkanina",          "armor",  "armor",  it => it.c === 4 && it.sc === 1],
+  ["leather","Skóra",            "armor",  "armor",  it => it.c === 4 && it.sc === 2],
+  ["mail",   "Kolczuga",         "armor",  "armor",  it => it.c === 4 && it.sc === 3],
+  ["plate",  "Płyta",            "armor",  "armor",  it => it.c === 4 && it.sc === 4],
+  ["shield", "Tarcza / relikwia","armor",  "armor",  it => it.c === 4 && [6,7,8,9].includes(it.sc)],
+  ["jewel",  "Biżuteria i inne", "jewel",  "jewel",  it => it.c === 4 && it.sc === 0],
+  ["consum", "Mikstury, jedzenie","potion","potion", it => it.c === 0 || it.c === 5],
+  ["bag",    "Torby, kołczany",  "bag",    "other",  it => it.c === 1 || it.c === 11],
+  ["mat",    "Materiały",        "mat",    "other",  it => it.c === 7],
+  ["recipe", "Przepisy",         "scroll", "other",  it => it.c === 9],
+  ["misc",   "Inne / questowe",  "box",    "other",  () => true],
+];
+const itypeOf = it => (ITYPES.find(t => t[4](it)) || ITYPES[ITYPES.length-1])[0];
+const selectedItypes = () => new Set([...document.querySelectorAll("#f-itype input:checked")].map(i => i.value));
+function buildItypeBoxes(){
+  const counts = {};
+  for (const id of IDS) {
+    if (VG[id] !== undefined && VG[id] !== id) continue;
+    const seen = new Set((Q[id].rw||[]).map(i => DB.items[i]).filter(Boolean).map(itypeOf));
+    for (const k of seen) counts[k] = (counts[k]||0) + 1;
+  }
+  $("#f-itype").innerHTML = ITYPES.map(([k, n, sym, kind]) =>
+    `<label title="Questy z nagrodą: ${n.toLowerCase()}"><input type="checkbox" value="${k}"><span class="ico k-${kind}"><svg><use href="#i-${sym}"/></svg></span>${n}<span class="cnt">${counts[k]||0}</span></label>`).join("");
+}
+// Zaznaczone rodzaje łączą się przez „lub”; przy „Przedmiot dla mojej klasy” liczą się tylko pasujące przedmioty
+function matchesItemType(id, c, sel){
+  let items = (Q[id].rw||[]).map(i => DB.items[i]).filter(Boolean);
+  if (F.reward.value === "fit") items = items.filter(it => itemFit(it, c) === true);
+  return items.some(it => sel.has(itypeOf(it)));
+}
+
 // search haystack
 const HAY = {};
 for (const id of IDS) {
@@ -540,6 +580,7 @@ function filtered(){
   const zone = F.zone.value, s = F.status.value;
   const min = +F.min.value || 0, max = +F.max.value || 99;
   const out = [];
+  const itSel = selectedItypes();
   const dailyView = view === "daily";
   for (const id of IDS) {
     if (!isListed(id)) continue;
@@ -553,6 +594,7 @@ function filtered(){
     if (F.rep.checked && (q.flags & 1)) continue;
     if (F.chain.checked && !q.ch) continue;
     if (F.reward.value && !matchesReward(id, c)) continue;
+    if (itSel.size && !matchesItemType(id, c, itSel)) continue;
     const ss = gSt(id);
     if (s==="avail" && !available(id,c)) continue;
     if (s==="todo" && (ss==="d"||ss==="x")) continue;
@@ -1066,10 +1108,13 @@ function fillSort(){
 }
 
 // ---------- reset filtrów: domyślnie „wszystko” ----------
-const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false, reward:"", faction:""};
-const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"], reward:["reward","faction"]};
-const fval = k => F[k].type === "checkbox" ? F[k].checked : F[k].value;
-const fset = (k, v) => { if (F[k].type === "checkbox") F[k].checked = v; else F[k].value = v; };
+const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false, reward:"", faction:"", itype:""};
+const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"], reward:["reward","faction"], itype:["itype"]};
+const fval = k => k === "itype" ? [...selectedItypes()].sort().join(",") : F[k].type === "checkbox" ? F[k].checked : F[k].value;
+const fset = (k, v) => {
+  if (k === "itype") { const want = new Set(v ? v.split(",") : []); document.querySelectorAll("#f-itype input").forEach(i => i.checked = want.has(i.value)); return; }
+  if (F[k].type === "checkbox") F[k].checked = v; else F[k].value = v;
+};
 const isDefault = g => FKEYS[g].every(k => fval(k) === FDEF[k]);
 function updateResetButtons(){
   for (const b of document.querySelectorAll(".rst[data-reset]")) b.classList.toggle("on", !isDefault(b.dataset.reset));
@@ -1090,7 +1135,7 @@ function refresh(keepScroll){
   F.faction.hidden = F.reward.value !== "rep";
   if (view==="zones") renderZones(); else renderList(keepScroll);
   renderDetail(); renderStats(); updateResetButtons();
-  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:F.reward.value, faction:F.faction.value, view};
+  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:F.reward.value, faction:F.faction.value, itype:fval("itype"), view};
   save();
 }
 function setView(v){
@@ -1120,6 +1165,7 @@ $("#charedit").onclick = () => char() ? openCharDialog(true) : openCharDialog(fa
 $("#charnew").onclick = () => openCharDialog(false);
 $("#f-lvlchar").onclick = () => { const c=char(); if (!c) return; F.min.value=Math.max(1,c.level-3); F.max.value=Math.min(60,c.level+4); shown=200; refresh(); };
 let tmr; F.q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(()=>{ shown=200; refresh(); }, 120); };
+$("#f-itype").addEventListener("change", () => { shown = 200; refresh(); });
 for (const k of ["status","zone","min","max","mine","nw","rep","chain","reward","faction"]) F[k].onchange = () => { F.faction.hidden = F.reward.value !== "rep"; shown=200; refresh(); };
 function buildFactionSelect(){
   const seen = {};
@@ -1206,7 +1252,11 @@ const u = S.ui||{};
 if (u.status) F.status.value=u.status; if (u.zone!=null) F.zone.value=u.zone; if (u.min) F.min.value=u.min; if (u.max) F.max.value=u.max;
 if (u.mine!=null) F.mine.checked=u.mine; if (u.nw) F.nw.checked=u.nw; if (u.rep) F.rep.checked=u.rep; if (u.chain) F.chain.checked=u.chain;
 if (u.sort && !S.sorts) S.sorts = {list:u.sort};
-buildFactionSelect(); if (u.reward) F.reward.value = u.reward; if (u.faction) F.faction.value = u.faction; F.faction.hidden = F.reward.value !== "rep";
+buildFactionSelect(); buildItypeBoxes();
+{ const old = {weapon:"melee,ranged", armor:"cloth,leather,mail,plate,shield", jewel:"jewel", other:"consum,bag,mat,recipe,misc"}[u.reward];
+  if (old) { u.reward = ""; u.itype = old; } }
+if (u.itype) fset("itype", u.itype);
+if (u.reward) F.reward.value = u.reward; if (u.faction) F.faction.value = u.faction; F.faction.hidden = F.reward.value !== "rep";
 $("#opt-wh").checked = !!S.wh; if (S.wh) loadWowhead();
 $("#dbinfo").textContent = `Baza: ${DB.meta.quests} questów · ${DB.meta.source}${DB.meta.questiedb?" @ "+DB.meta.questiedb:""}`;
 renderChars();
