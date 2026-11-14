@@ -30,6 +30,12 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
 - Filtr **„Rodzaj przedmiotu w nagrodzie”** jako checkboxy: broń biała, broń dystansowa, tkanina, skóra, kolczuga, płyta,
   tarcza/relikwia, biżuteria, mikstury i jedzenie, torby, materiały, przepisy, inne. Zaznaczone rodzaje łączą się przez
   „lub”. Razem z „Przedmiot dla mojej klasy” liczą się tylko przedmioty pasujące do klasy.
+- Filtr **„Slot / rodzaj broni”** (lista jednokrotnego wyboru): sloty ekwipunku (head … trinket, druga ręka) z gry
+  przez addon oraz rodzaje broni z bazy. Łączy się z checkboxami rodzaju: przedmiot musi spełniać oba warunki naraz.
+- Zakładka **Reputacja**: wszystkie frakcje z nagród questów i z gry, stan reputacji postaci (z addonu), grupy jak w grze
+  (z przełącznikiem na płaską listę), sortowanie (A–Z, Z–A, postęp, najbliżej awansu, najwięcej do zebrania),
+  ★ ulubione na górze, „ukryte” na dole (wyszarzone, do przywrócenia). Po rozwinięciu frakcji: nieukończone questy,
+  z których można jeszcze zebrać reputację.
 - Opcjonalnie **ikony i dymki z Wowhead** (oficjalny skrypt podpowiedzi, ładowany w Twojej przeglądarce, wymaga internetu).
 - **Synchronizacja z grą** przez addon: przyjęte, oddane, porzucone questy i „cele wykonane – do oddania”.
 - Kopia zapasowa postępu (eksport i import JSON).
@@ -59,6 +65,13 @@ i ten sam profil, bez trybu incognito.
 Przedmioty pochodzą z bazy przedmiotów QuestieDB, która nie rozróżnia nagród stałych i „do wyboru” ani nie zna jakości
 przedmiotów. Pieniędzy nie ma w żadnej bazie: addon (od 1.3.0) odczytuje je z gry dla questów w dzienniku.
 
+**Reputacja i sloty (addon 1.4.0).** Addon przy zapisie odczytuje stan reputacji po ID frakcji (bez rozwijania okna
+reputacji w grze) oraz układ grup z okna reputacji. Raz po aktualizacji listy pyta klienta o slot każdego przedmiotu
+z nagród (`GetItemInfoInstant`, bez zapytań do serwera). Przy oddaniu questa zapisuje dokładne XP i pieniądze oraz
+zmiany reputacji z komunikatów gry (`CHAT_MSG_COMBAT_FACTION_CHANGE`) z okna 0,3 s przed do 1 s po oddaniu.
+Takie wartości z gry mają pierwszeństwo przed bazą i obejmują bonus rasowy i limity. Lista frakcji i przedmiotów dla addonu
+powstaje skryptem `tools/build_addon_data.py`.
+
 **Questy dzienne i tygodniowe.** QuestieDB ich nie oznacza (vanilla ich nie miała), więc tracker uczy się ich z gry.
 Addon zapisuje częstotliwość questów z dziennika (dzienny/tygodniowy) i godziny resetów. Quest można też oznaczyć
 ręcznie w jego karcie („Typ”). Ukończenie questa dziennego liczy się do najbliższego resetu, potem quest jest znów dostępny.
@@ -80,7 +93,8 @@ nie są usuwane, tylko ukrywane filtrem. Jeśli gra pokaże taki quest, tracker 
 git clone --depth 1 https://github.com/Questie/QuestieDB qdb
 git clone --depth 1 https://github.com/Questie/Questie questie
 python3 -I tools/build_db.py qdb data/forever-db.json questie "$(git -C qdb log -1 --format='%h %cs')"
-python3 tools/build_html.py   # uruchamia też tools/chains.py
+python3 tools/build_html.py        # uruchamia też tools/chains.py
+python3 tools/build_addon_data.py  # lista frakcji i przedmiotów dla addonu
 ```
 
 ### Test addonu (symulowane API gry)

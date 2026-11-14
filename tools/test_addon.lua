@@ -54,10 +54,25 @@ C_QuestLog = {
     IsFailed = function() return false end,
     GetTitleForQuestID = function(id) return titles[id] end,
 }
+-- reputacja (stare API: GetFactionInfoByID / GetNumFactions / GetFactionInfo)
+local FAC = { [2778] = {"Windshapers", 5, 3000, 9000, 4500}, [2779] = {"High Order", 4, 0, 3000, 100},
+              [470] = {"Ratchet", 4, 0, 3000, 1500}, [67] = {"Horde", 5, 3000, 9000, 3000} }
+function GetFactionInfoByID(id) local t = FAC[id]; if t then return t[1], "", t[2], t[3], t[4], t[5] end end
+local LAYOUT = { {"Horde", 67, true}, {"Ratchet", 470, false}, {"Other", nil, true} }
+function GetNumFactions() return #LAYOUT end
+function GetFactionInfo(i) local r = LAYOUT[i]; return r[1], "", 4, 0, 3000, 0, false, false, r[3], false, true, false, false, r[2] end
+FACTION_STANDING_INCREASED = "Your reputation with %s has increased by %d."
+FACTION_STANDING_DECREASED = "Your reputation with %s has decreased by %d."
+local gt = 0
+function GetTime() return gt end
+-- sloty: GetItemInfoInstant(itemID) -> itemID, itemType, itemSubType, itemEquipLoc, icon, classID, subClassID
+local instantCalls = 0
+function GetItemInfoInstant(id) instantCalls = instantCalls + 1; return id, "Armor", "Leather", (id % 2 == 0) and "INVTYPE_HEAD" or "INVTYPE_FEET", 1, 4, 2 end
 local function accept(id) log[#log + 1] = { id = id, title = titles[id], level = 1, complete = false }; fire("QUEST_ACCEPTED", #log, id) end
 local function remove(id) for i, q in ipairs(log) do if q.id == id then table.remove(log, i) break end end; fire("QUEST_REMOVED", id) end
 
 -- ---------- load addon ----------
+assert(loadfile("addon/ForeverQuestSync/ForeverQuestSync_Data.lua"))()
 local chunk = assert(loadfile("addon/ForeverQuestSync/ForeverQuestSync.lua"))
 chunk("ForeverQuestSync", {})
 fire("ADDON_LOADED", "ForeverQuestSync")
@@ -86,7 +101,15 @@ assert(#c.questLog == 1 and c.questLog[1].id == 92462 and c.questLog[1].complete
 assert(c.questLog[1].freq == 1, "daily frequency recorded")
 assert(FQTSyncDB.freq[92462] == 1, "frequency remembered across snapshots")
 assert(FQTSyncDB.rewards[92462] and FQTSyncDB.rewards[92462].m == 75 and FQTSyncDB.rewards[92462].x == 340, "rewards recorded")
-assert(FQTSyncDB.rewards[92461] == nil, "no zero rewards stored")
+assert(FQTSyncDB.rewards[92461] and FQTSyncDB.rewards[92461].x == 100 and FQTSyncDB.rewards[92461].m == nil, "exact XP from turn-in, no zero money")
+assert(FQTSyncDB.turnins[92461] and FQTSyncDB.turnins[92461].r == nil, "turn-in without reputation")
+-- sloty: jeden odczyt na wersję listy
+assert(FQTSyncDB.slotsVersion == FQS_DATA.version and instantCalls == #FQS_DATA.items, "slots read once")
+local nSlots = 0; for _ in pairs(FQTSyncDB.slots) do nSlots = nSlots + 1 end
+assert(nSlots == #FQS_DATA.items, "every item slot stored")
+-- stan reputacji i układ grup
+assert(c.rep[470] and c.rep[470].n == "Ratchet" and c.rep[470].s == 4 and c.rep[470].v == 1500, "faction standing")
+assert(c.rep[2778].s == 5 and c.repLayout[1].h == true and c.repLayout[1].id == 67 and c.repLayout[2].id == 470, "reputation layout")
 assert(FQTSyncDB.dailyReset == c.updated + 3600 and FQTSyncDB.weeklyReset == c.updated + 86400, "reset times")
 local done = {}; for _, id in ipairs(c.completed) do done[id] = true end
 assert(done[92461] and done[92460] and done[7], "completed")
@@ -96,6 +119,24 @@ local got = table.concat(kinds, ",")
 local want = "accepted:92461,accepted:92462,accepted:92463,turnedin:92461,removed:92461,removed:92463,levelup:2"
 assert(got == want, "events: " .. got)
 print("addon OK: " .. got)
+
+-- ---------- reputacja z komunikatów gry przy oddaniu questa ----------
+gt = 100.0; fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Your reputation with Windshapers has increased by 50.")   -- tuż przed
+gt = 100.1; fire("QUEST_TURNED_IN", 92464, 340, 75)
+gt = 100.2; fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Your reputation with High Order has increased by 25.")    -- tuż po
+gt = 100.3; fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Your reputation with Bloodsail Buccaneers has decreased by 10.") -- frakcja spoza listy
+gt = 106.0; fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Your reputation with Ratchet has increased by 5.")        -- mob, później
+runTimers()
+local ti = FQTSyncDB.turnins[92464]
+assert(ti and ti.x == 340 and ti.m == 75 and ti.l == 2, "turn-in XP/money")
+assert(ti.r[2778] == 50 and ti.r[2779] == 25, "reputation attributed (before/after turn-in)")
+assert(ti.r["Bloodsail Buccaneers"] == -10, "unknown faction kept by name, decrease negative")
+assert(ti.r[470] == nil, "later reputation (mob kill) not attributed")
+assert(FQTSyncDB.rewards[92464].x == 340 and FQTSyncDB.rewards[92464].m == 75, "exact rewards stored")
+-- drugi login: sloty nie są czytane ponownie
+instantCalls = 0
+fire("PLAYER_LOGOUT")
+print("reputation OK: 2778=" .. ti.r[2778] .. " 2779=" .. ti.r[2779] .. " Bloodsail=" .. ti.r["Bloodsail Buccaneers"])
 
 -- ---------- write SavedVariables the way WoW formats them ----------
 local function q(s) return '"' .. s:gsub('\\', '\\\\'):gsub('"', '\\"'):gsub("\n", "\\n") .. '"' end

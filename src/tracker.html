@@ -64,6 +64,26 @@ aside .check{display:flex;gap:6px;align-items:center;color:var(--text);text-tran
 textarea{width:100%;min-height:70px;resize:vertical}
 .empty{color:var(--muted);padding:30px;text-align:center}
 #zones{padding:12px 16px;grid-column:2 / 4;overflow:auto;display:none}
+#reps{padding:12px 16px;grid-column:2 / 4;overflow:auto;display:none}
+.rep-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.rep-tools label{display:flex;gap:6px;align-items:center}
+.rgrp{margin:12px 0 4px;color:var(--gold);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line);padding-bottom:3px}
+.rgrp.hid{color:var(--grey)}
+.frow{display:grid;grid-template-columns:18px 22px minmax(140px,1fr) 240px 230px 28px;gap:8px;align-items:center;padding:5px 8px;border-radius:6px;cursor:pointer}
+.frow:hover{background:#1f1a12}
+.frow.hid{opacity:.45}
+.frow .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frow button{background:none;border:none;padding:0 2px;font-size:15px;color:var(--muted)}
+.frow button.fav.on{color:var(--gold)}
+.sbar{position:relative;height:18px;background:#1a1610;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.sbar>i{position:absolute;inset:0 auto 0 0}
+.sbar>span{position:relative;display:block;text-align:center;font-size:11px;line-height:16px;color:#fff;text-shadow:0 1px 2px #000}
+.st1,.st2{background:#a33}.st3{background:#c4622d}.st4{background:#b59a2a}.st5{background:#2f8a3a}.st6{background:#2a9a5a}.st7{background:#2aa08a}.st8{background:#3a9ad0}
+.favail{font-size:12px;color:#7fc4a0;text-align:right;white-space:nowrap}
+.fquests{margin:0 0 6px 48px;border-left:2px solid var(--line);padding-left:10px}
+.fq{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:3px 4px;cursor:pointer;border-radius:4px;font-size:13px}
+.fq:hover{background:#1f1a12}
+.fq .rv{color:#7fc4a0;white-space:nowrap}
 .zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .zcard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer}
 .zcard:hover{border-color:var(--gold)}
@@ -119,8 +139,8 @@ a.ico.wh-ok .emo{display:none}a.ico.wh-ok{background:none;border:none;width:auto
 #tip b{color:var(--text)}#tip .ok{color:var(--green)}#tip .no{color:var(--red)}
 .rewards li{display:flex;gap:6px;align-items:center}
 kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
-@media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)} #detail{position:fixed;inset:56px 0 0 auto;width:min(440px,100%);display:none;z-index:5;box-shadow:-8px 0 20px #0008} #detail.open{display:block} #zones{grid-column:2/3}}
-@media (max-width:700px){main{grid-template-columns:1fr} aside{display:none} aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:6} #zones{grid-column:1/2}}
+@media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)} #detail{position:fixed;inset:56px 0 0 auto;width:min(440px,100%);display:none;z-index:5;box-shadow:-8px 0 20px #0008} #detail.open{display:block} #zones,#reps{grid-column:2/3}}
+@media (max-width:700px){main{grid-template-columns:1fr} aside{display:none} aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:6} #zones,#reps{grid-column:1/2}}
 </style>
 </head>
 <body>
@@ -143,6 +163,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <button id="tab-list" class="on">Lista</button>
     <button id="tab-zones">Strefy</button>
     <button id="tab-daily" title="Questy dzienne i tygodniowe"><span class="dq">!</span>Daily</button>
+    <button id="tab-reps" title="Tracker reputacji">★ Reputacja</button>
     <button id="btn-filters" title="Filtry" style="display:none">Filtry</button>
   </div>
   <div class="grow"></div>
@@ -194,6 +215,8 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <select id="f-faction" style="margin-top:6px" hidden></select>
     <label>Rodzaj przedmiotu w nagrodzie <button class="rst" data-reset="itype" title="Odznacz wszystkie">↺</button></label>
     <div id="f-itype" class="itypes"></div>
+    <label>Slot / rodzaj broni <button class="rst" data-reset="slot" title="Wróć do „Wszystkie”">↺</button></label>
+    <select id="f-slot"></select>
     <label>Sortuj <span class="meta" id="sort-scope" style="text-transform:none;letter-spacing:0"></span></label>
     <select id="f-sort"></select>
     <div id="stats"></div>
@@ -206,6 +229,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
   <section id="list"></section>
   <section id="detail"><div class="empty">Wybierz questa z listy.</div></section>
   <section id="zones"></section>
+  <section id="reps"></section>
 </main>
 
 <dialog id="dlg-char">
@@ -285,7 +309,10 @@ const zoneName = z => z>0 ? (DB.zones[z]||("Strefa #"+z)) : z<0 ? (DB.sorts[z]||
 const npcName = id => DB.npcs[id]?.n || ("NPC #"+id);
 const objName = id => DB.objects[id]?.n || ("Obiekt #"+id);
 const itemName = id => DB.items[id]?.n || ("Przedmiot #"+id);
-const factionName = id => DB.factions[id] || ("Frakcja #"+id);
+// Ukryte frakcje specjalizacji profesji i Wildhammer (brak nazw w bazie)
+const EXTRA_FACTIONS = {83:"Leatherworking – Elemental",86:"Leatherworking – Dragonscale",549:"Leatherworking – Tribal",550:"Engineering – Gnomish",551:"Engineering – Goblin",471:"Wildhammer Clan"};
+const HIDDEN_BY_DEFAULT = new Set([83,86,549,550,551]);
+const factionName = id => S.facNames?.[id] || DB.factions[id] || EXTRA_FACTIONS[id] || (isNaN(+id) ? String(id) : "Frakcja #"+id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const isNew = id => Q[id].fv === 1; // not present in the converted Era baseline = new in Forever
 
@@ -374,7 +401,7 @@ function rewardIcons(id, c){
   }).join("");
 }
 function rewardCell(id, c){
-  const x = xpFor(id, c), m = moneyOf(id), rp = Q[id].rep||[], parts = [];
+  const x = xpFor(id, c), m = moneyOf(id), rp = repOf(id), parts = [];
   if (x && x.v) parts.push(`<span class="xp" title="${x.game?`XP z gry (przy ${x.at}. poziomie)`:x.base?"Bazowe XP":"XP dla Twojego poziomu"}">${x.game?"~":""}${fmtNum(x.v)} XP</span>`);
   if (m) parts.push(`<span class="money" title="Pieniądze (z gry)">${fmtMoney(m)}</span>`);
   if (rp.length) { const best = rp.slice().sort((a,b)=>b[1]-a[1])[0]; parts.push(`<span class="rp" title="${esc(rp.map(([f,v])=>factionName(f)+": "+(v>0?"+":"")+v).join(" · "))}">★${rp.length>1?"×"+rp.length:" "+(best[1]>0?"+":"")+best[1]}</span>`); }
@@ -393,8 +420,8 @@ function matchesReward(id, c){
     case "other": return items.some(it => !isGear(it));
     case "xp": { const x = xpFor(id, c); return !!(x && x.v); }
     case "money": return moneyOf(id) > 0;
-    case "rep": return (q.rep||[]).some(([fa,v]) => v > 0 && (!F.faction.value || String(fa) === F.faction.value));
-    case "none": { const x = xpFor(id, c); return !items.length && !(q.rep||[]).length && !(x && x.v) && !moneyOf(id); }
+    case "rep": return repOf(id).some(([fa,v]) => v > 0 && (!F.faction.value || String(fa) === F.faction.value));
+    case "none": { const x = xpFor(id, c); return !items.length && !repOf(id).length && !(x && x.v) && !moneyOf(id); }
   }
   return true;
 }
@@ -428,11 +455,54 @@ function buildItypeBoxes(){
   $("#f-itype").innerHTML = ITYPES.map(([k, n, sym, kind]) =>
     `<label title="Questy z nagrodą: ${n.toLowerCase()}"><input type="checkbox" value="${k}"><span class="ico k-${kind}"><svg><use href="#i-${sym}"/></svg></span>${n}<span class="cnt">${counts[k]||0}</span></label>`).join("");
 }
-// Zaznaczone rodzaje łączą się przez „lub”; przy „Przedmiot dla mojej klasy” liczą się tylko pasujące przedmioty
-function matchesItemType(id, c, sel){
-  let items = (Q[id].rw||[]).map(i => DB.items[i]).filter(Boolean);
-  if (F.reward.value === "fit") items = items.filter(it => itemFit(it, c) === true);
-  return items.some(it => sel.has(itypeOf(it)));
+// ---------- sloty ekwipunku (z gry przez addon) i rodzaje broni (z bazy) ----------
+const SLOTS = [
+  ["head","Głowa (head)",["INVTYPE_HEAD"]], ["neck","Szyja (neck)",["INVTYPE_NECK"]], ["shoulder","Ramiona (shoulder)",["INVTYPE_SHOULDER"]],
+  ["back","Plecy (back)",["INVTYPE_CLOAK"]], ["chest","Tułów (chest)",["INVTYPE_CHEST","INVTYPE_ROBE"]], ["shirt","Koszula (shirt)",["INVTYPE_BODY"]],
+  ["tabard","Tabard",["INVTYPE_TABARD"]], ["wrist","Nadgarstki (wrist)",["INVTYPE_WRIST"]], ["waist","Pas (waist)",["INVTYPE_WAIST"]],
+  ["hands","Dłonie (hands)",["INVTYPE_HAND"]], ["legs","Nogi (legs)",["INVTYPE_LEGS"]], ["feet","Stopy (feet)",["INVTYPE_FEET"]],
+  ["finger","Pierścień (finger)",["INVTYPE_FINGER"]], ["trinket","Trinket",["INVTYPE_TRINKET"]],
+  ["offhand","Druga ręka / tarcza",["INVTYPE_SHIELD","INVTYPE_HOLDABLE","INVTYPE_WEAPONOFFHAND"]],
+];
+const SLOT_BY_LOC = {}; for (const [k,,locs] of SLOTS) for (const l of locs) SLOT_BY_LOC[l] = k;
+const slotOf = iid => SLOT_BY_LOC[S.slots?.[iid]] || null;
+const hasSlots = () => !!(S.slots && Object.keys(S.slots).length);
+function buildSlotSelect(){
+  const cur = F.slot.value, ok = hasSlots();
+  F.slot.innerHTML = `<option value="">Wszystkie</option>`
+    + SLOTS.map(([k,n]) => `<option value="s:${k}"${ok?"":" disabled"}>${n}${ok?"":" – po synchronizacji z addonem"}</option>`).join("")
+    + `<option value="">────────────</option>`
+    + Object.entries(WEAPON_SUB).map(([sc,n]) => `<option value="w:${sc}">${n.charAt(0).toUpperCase()+n.slice(1)}</option>`).join("");
+  F.slot.value = [...F.slot.options].some(o => o.value === cur && !o.disabled) ? cur : "";
+}
+// Przedmiot musi spełniać naraz: rodzaj (checkboxy), slot/broń (lista) i – przy „dla mojej klasy” – pasować do klasy
+function itemPasses(it, iid, c, sel, slot){
+  if (F.reward.value === "fit" && itemFit(it, c) !== true) return false;
+  if (sel.size && !sel.has(itypeOf(it))) return false;
+  if (slot) {
+    if (slot.startsWith("s:") && slotOf(iid) !== slot.slice(2)) return false;
+    if (slot.startsWith("w:") && !(it.c === 2 && String(it.sc) === slot.slice(2))) return false;
+  }
+  return true;
+}
+function questItemMatch(id, c, sel, slot){
+  return (Q[id].rw||[]).some(iid => { const it = DB.items[iid]; return it && itemPasses(it, iid, c, sel, slot); });
+}
+
+// ---------- reputacja za questy: z gry (addon, dokładnie) albo z bazy ----------
+// Zwraca [[factionId, wartość, "g"|"db"], ...]
+function repOf(id){
+  const g = S.qrep?.[id];
+  if (g) return Object.entries(g).map(([f,v]) => [isNaN(+f) ? (FAC_BY_NAME()[f] ?? f) : +f, v, "g"]);
+  return (Q[id].rep||[]).map(([f,v]) => [f, v, "db"]);
+}
+let _facByName = null;
+function FAC_BY_NAME(){
+  if (_facByName) return _facByName;
+  _facByName = {};
+  for (const [id,n] of Object.entries(DB.factions)) _facByName[n] = +id;
+  for (const [id,n] of Object.entries(S.facNames||{})) _facByName[n] = +id;
+  return _facByName;
 }
 
 // search haystack
@@ -560,7 +630,7 @@ function lvlColor(lvl, c){
 
 // ---------- UI: filters ----------
 const $ = s => document.querySelector(s);
-const F = {q:$("#q"), status:$("#f-status"), zone:$("#f-zone"), min:$("#f-min"), max:$("#f-max"), mine:$("#f-mine"), nw:$("#f-new"), rep:$("#f-rep"), chain:$("#f-chain"), reward:$("#f-reward"), faction:$("#f-faction"), sort:$("#f-sort")};
+const F = {q:$("#q"), status:$("#f-status"), zone:$("#f-zone"), min:$("#f-min"), max:$("#f-max"), mine:$("#f-mine"), nw:$("#f-new"), rep:$("#f-rep"), chain:$("#f-chain"), reward:$("#f-reward"), faction:$("#f-faction"), slot:$("#f-slot"), sort:$("#f-sort")};
 
 function buildZoneSelect(){
   const counts = {};
@@ -580,7 +650,7 @@ function filtered(){
   const zone = F.zone.value, s = F.status.value;
   const min = +F.min.value || 0, max = +F.max.value || 99;
   const out = [];
-  const itSel = selectedItypes();
+  const itSel = selectedItypes(), slotSel = F.slot.value;
   const dailyView = view === "daily";
   for (const id of IDS) {
     if (!isListed(id)) continue;
@@ -594,7 +664,7 @@ function filtered(){
     if (F.rep.checked && (q.flags & 1)) continue;
     if (F.chain.checked && !q.ch) continue;
     if (F.reward.value && !matchesReward(id, c)) continue;
-    if (itSel.size && !matchesItemType(id, c, itSel)) continue;
+    if ((itSel.size || slotSel) && !questItemMatch(id, c, itSel, slotSel)) continue;
     const ss = gSt(id);
     if (s==="avail" && !available(id,c)) continue;
     if (s==="todo" && (ss==="d"||ss==="x")) continue;
@@ -680,7 +750,7 @@ function rewardSection(id, c){
   const q = Q[id], x = xpFor(id, c), m = moneyOf(id), rows = [];
   if (x) rows.push(`<li><span class="rwd"><span class="xp">${x.game?"~":""}${fmtNum(x.v)} XP</span></span> <span class="meta">${x.max?"– maksymalny poziom, brak XP":x.game?`– z gry, przy ${x.at}. poziomie`:x.base?"– bazowo":`– dla poziomu ${c.level}`}${q.xp?.[1]&&!x.base&&!x.game?` (bazowo ${fmtNum(q.xp[1])} XP)`:""}</span></li>`);
   if (m) rows.push(`<li><span class="rwd"><span class="money">${fmtMoney(m)}</span></span> <span class="meta">– z gry</span></li>`);
-  for (const [f,v] of q.rep||[]) rows.push(`<li><span class="rwd"><span class="rp">★</span></span> ${esc(factionName(f))}: ${v>0?"+":""}${v}</li>`);
+  for (const [f,v,src] of repOf(id)) rows.push(`<li><span class="rwd"><span class="rp">★</span></span> ${esc(factionName(f))}: ${v>0?"+":""}${v}${src==="g"?' <span class="meta">(z gry)</span>':""}</li>`);
   for (const iid of q.rw||[]) {
     const it = DB.items[iid], fit = itemFit(it, c);
     rows.push(`<li><span class="ico ${itemKindClass(it)}${fit===true?" fit":fit===false?" nofit":""}" data-item="${iid}"><span class="emo">${itemEmoji(it)}</span></span>
@@ -824,7 +894,7 @@ $("#io-file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { const s = JSON.parse(await f.text()); if (!s.chars || !s.progress) throw 0;
     if (!confirm("Zastąpić obecny postęp danymi z pliku?")) return;
-    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}, freq:s.freq||{}, freqSrc:s.freqSrc||{}, resets:s.resets||{}, sorts:s.sorts||{}, rew:s.rew||{}, wh:!!s.wh}; save(); renderChars(); refresh(); $("#dlg-io").close();
+    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}, freq:s.freq||{}, freqSrc:s.freqSrc||{}, resets:s.resets||{}, sorts:s.sorts||{}, rew:s.rew||{}, wh:!!s.wh, slots:s.slots||{}, qrep:s.qrep||{}, facNames:s.facNames||{}, repFav:s.repFav||{}, repHide:s.repHide||{}, repUi:s.repUi}; save(); renderChars(); refresh(); $("#dlg-io").close();
   } catch { alert("Nieprawidłowy plik kopii zapasowej."); }
   e.target.value = "";
 };
@@ -917,6 +987,13 @@ function applySync(sv){
   for (const [qid, f] of Object.entries(db.freq || {})) if (S.freqSrc[qid] !== "m") { S.freq[qid] = +f; S.freqSrc[qid] = "g"; }
   if (db.dailyReset) S.resets.daily = Math.max(S.resets.daily||0, db.dailyReset);
   if (db.weeklyReset) S.resets.weekly = Math.max(S.resets.weekly||0, db.weeklyReset);
+  S.slots ||= {}; S.qrep ||= {}; S.facNames ||= {};
+  if (db.slots && Object.keys(db.slots).length) { S.slots = Object.fromEntries(Object.entries(db.slots).map(([k,v]) => [+k, v])); buildSlotSelect(); }
+  for (const [qid, t] of Object.entries(db.turnins || {})) {
+    if (t && t.r && typeof t.r === "object") S.qrep[qid] = Object.fromEntries(Object.entries(t.r).map(([f,v]) => [f, +v]));
+    if (t && ((+t.x||0) > 0 || (+t.m||0) > 0)) (S.rew ||= {})[qid] = {m:+t.m||0, x:+t.x||0, l:+t.l||0};
+  }
+  _facByName = null;
   S.rew ||= {};
   for (const [qid, r] of Object.entries(db.rewards || {})) if (r && (r.m || r.x)) S.rew[qid] = {m:+r.m||0, x:+r.x||0, l:+r.l||0};
   for (const [key, g] of Object.entries(db.chars)) {
@@ -929,6 +1006,17 @@ function applySync(sv){
     c.wowKey = key; c.name = g.name; c.level = g.level || c.level;
     c.race = mapRace(g) || c.race; c.cls = CLASS_BY_FILE[g.classFile] || CLASS_BY_ID[g.classID] || c.cls;
     c.game = {realm:g.realm, zone:g.zone, faction:g.faction, xp:g.xp, xpMax:g.xpMax, money:g.money};
+    if (g.rep && typeof g.rep === "object") {
+      c.repState = {};
+      for (const [fid, r] of Object.entries(g.rep)) {
+        if (!r) continue;
+        c.repState[fid] = {s:+r.s||0, lo:+r.lo||0, hi:+r.hi||0, v:+r.v||0};
+        if (r.n) S.facNames[fid] = r.n;
+      }
+      c.repLayout = asList(g.repLayout).map(r => ({id: r.id != null ? +r.id : null, n: r.n, h: !!r.h}));
+      c.repUpdated = (g.updated||0)*1000 || Date.now();
+      _facByName = null;
+    }
     const p = (S.progress[c.id] ||= {});
     const log = new Map(asList(g.questLog).map(q=>[Number(q.id), q]));
     for (const [id, q] of log) if (q.freq && S.freqSrc[id] !== "m") { S.freq[id] = +q.freq; S.freqSrc[id] = "g"; }
@@ -1092,6 +1180,120 @@ document.addEventListener("pointerdown", reconnectOnFirstClick, true);
   showReconnect();
 })();
 
+// ---------- tracker reputacji ----------
+const STANDING = ["", "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted"];
+const DEFAULT_GROUPS = [
+  ["Alliance", [469, 72, 47, 69, 54, 471]],
+  ["Horde", [67, 76, 81, 68, 530]],
+  ["Alliance Forces", [730, 890, 509]],
+  ["Horde Forces", [729, 889, 510]],
+  ["Steamwheedle Cartel", [169, 21, 577, 369, 470]],
+  ["Forever", [2778, 2779, 2787, 2740, 2586, 2587, 2758, 2798, 2799, 2827]],
+];
+const repOpen = new Set();
+// Wszystkie znane frakcje: z nagród questów (baza + gra) i ze stanu reputacji postaci
+function allFactions(c){
+  const ids = new Set();
+  for (const id of IDS) for (const [f] of repOf(id)) if (!isNaN(+f)) ids.add(+f);
+  for (const f of Object.keys(c?.repState||{})) ids.add(+f);
+  return [...ids];
+}
+// Questy, z których można jeszcze zebrać reputację u danej frakcji (dla aktywnej postaci)
+function repQuests(fid, c){
+  const out = [];
+  for (const id of IDS) {
+    if (!isListed(id) || !elig(id, c)) continue;
+    const s = gSt(id); if (s === "d" || s === "x") continue;
+    const r = repOf(id).find(([f, v]) => +f === fid && v > 0); if (!r) continue;
+    out.push({id, v:r[1], src:r[2], rpt: !!(Q[id].flags & 1), av: available(id, c), s});
+  }
+  return out.sort((a,b) => (b.s==="a")-(a.s==="a") || b.av-a.av || (Q[a.id].lvl||99)-(Q[b.id].lvl||99) || b.v-a.v);
+}
+function factionInfo(fid, c){
+  const st = c?.repState?.[fid];
+  const qs = repQuests(fid, c);
+  const sum = Math.round(qs.filter(q => !q.rpt).reduce((a,q) => a + q.v, 0));
+  return {fid, name: factionName(fid), st, qs, sum, rpt: qs.some(q => q.rpt), n: qs.filter(q=>!q.rpt).length};
+}
+function renderReps(){
+  const c = char(), R = $("#reps"), U = (S.repUi ||= {sort:"az", group:true});
+  S.repFav ||= {}; S.repHide ||= {};
+  const isHidden = f => S.repHide[f] ?? HIDDEN_BY_DEFAULT.has(+f);
+  const infos = allFactions(c).map(f => factionInfo(f, c));
+  const progOf = i => i.st ? (i.st.s * 1e6 + Math.max(0, (i.st.v - i.st.lo)) / Math.max(1, i.st.hi - i.st.lo) * 1e5) : -1;
+  const toNext = i => i.st && i.st.s < 8 ? i.st.hi - i.st.v : Infinity;
+  const cmp = {
+    az: (a,b) => a.name.localeCompare(b.name), za: (a,b) => b.name.localeCompare(a.name),
+    pdesc: (a,b) => progOf(b) - progOf(a) || a.name.localeCompare(b.name),
+    pasc: (a,b) => (progOf(a) < 0) - (progOf(b) < 0) || progOf(a) - progOf(b) || a.name.localeCompare(b.name),
+    next: (a,b) => toNext(a) - toNext(b) || a.name.localeCompare(b.name),
+    avail: (a,b) => b.sum - a.sum || b.rpt - a.rpt || a.name.localeCompare(b.name),
+  }[U.sort] || ((a,b) => a.name.localeCompare(b.name));
+  // grupy: z gry (układ okna reputacji) albo domyślne
+  const groupOf = {}, order = [];
+  const layout = c?.repLayout || [];
+  if (layout.length) {
+    let g = null;
+    for (const r of layout) {
+      if (r.h) { g = r.n; if (!order.includes(g)) order.push(g); if (r.id) groupOf[r.id] = g; continue; }
+      if (r.id && g) groupOf[r.id] = g;
+    }
+  }
+  for (const [g, ids] of DEFAULT_GROUPS) for (const f of ids) if (!groupOf[f]) { groupOf[f] = g; if (!order.includes(g)) order.push(g); }
+  // „Other” zawsze na końcu, bez powtórek
+  for (let k = order.indexOf("Other"); k >= 0; k = order.indexOf("Other")) order.splice(k, 1);
+  order.push("Other");
+  const fav = infos.filter(i => S.repFav[i.fid] && !isHidden(i.fid)).sort(cmp);
+  const hid = infos.filter(i => isHidden(i.fid)).sort(cmp);
+  const rest = infos.filter(i => !S.repFav[i.fid] && !isHidden(i.fid));
+  const bar = i => {
+    if (!i.st) return `<div class="sbar"><span style="color:var(--muted);text-shadow:none">brak danych z gry</span></div>`;
+    const span = Math.max(1, i.st.hi - i.st.lo), cur = Math.max(0, i.st.v - i.st.lo);
+    return `<div class="sbar" title="${STANDING[i.st.s]||""} ${cur}/${span}"><i class="st${i.st.s}" style="width:${i.st.s>=8?100:Math.min(100,cur*100/span)}%"></i><span>${STANDING[i.st.s]||"?"}${i.st.s>=8?"":` ${fmtNum(cur)} / ${fmtNum(span)}`}</span></div>`;
+  };
+  const row = (i, hidden) => {
+    const open = repOpen.has(i.fid);
+    const avail = i.n || i.rpt ? `+${fmtNum(i.sum)} z ${i.n} quest${i.n===1?"a":"ów"}${i.rpt?" · powt.":""}` : `<span class="meta">brak questów</span>`;
+    const qs = open ? `<div class="fquests">${i.qs.length ? i.qs.map(q => `<div class="fq" data-open="${q.id}"><span class="lvl ${lvlColor(Q[q.id].lvl,c)}">${Q[q.id].lvl||"?"}</span>
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(Q[q.id].n)} <span class="meta">· ${esc(zoneName(Q[q.id].z||0))}</span>${q.rpt?' <span class="pill lk">powt.</span>':""}</span>
+        <span class="rv">+${Math.round(q.v*10)/10}${q.src==="g"?' <span class="meta">(gra)</span>':""}</span>
+        ${q.s==="a"?(gProg(q.id).rdy?'<span class="pill rdy">Do oddania</span>':'<span class="pill a">W toku</span>'):q.av?'<span class="pill av">Dostępny</span>':'<span class="pill lk">zablok.</span>'}</div>`).join("")
+      : `<div class="meta" style="padding:4px">Brak nieukończonych questów z reputacją dla tej postaci.</div>`}</div>` : "";
+    return `<div class="frow${hidden?" hid":""}" data-f="${i.fid}"><span class="meta">${open?"▾":"▸"}</span>
+      <button class="fav${S.repFav[i.fid]?" on":""}" data-fav="${i.fid}" title="${S.repFav[i.fid]?"Usuń z ulubionych":"Do ulubionych (na górę)"}">★</button>
+      <span class="fn">${esc(i.name)}</span>${bar(i)}<span class="favail">${avail}</span>
+      <button data-hide="${i.fid}" title="${hidden?"Przywróć na listę":"Ukryj (przenieś na dół)"}">${hidden?"↺":"⊘"}</button></div>${qs}`;
+  };
+  let html = "";
+  if (fav.length) html += `<div class="rgrp">★ Ulubione</div>` + fav.map(i => row(i,false)).join("");
+  if (U.group) {
+    const byG = {};
+    for (const i of rest) (byG[groupOf[i.fid] || "Other"] ||= []).push(i);
+    for (const g of order) if (byG[g]?.length) html += `<div class="rgrp">${esc(g)}</div>` + byG[g].sort(cmp).map(i => row(i,false)).join("");
+  } else html += `<div class="rgrp">Wszystkie reputacje</div>` + rest.sort(cmp).map(i => row(i,false)).join("");
+  if (hid.length) html += `<div class="rgrp hid">Ukryte</div>` + hid.map(i => row(i,true)).join("");
+  const when = c?.repUpdated ? new Date(c.repUpdated).toLocaleString("pl-PL") : null;
+  R.innerHTML = `<div class="rep-tools">
+      <b style="color:var(--gold)">Reputacja${c?` – ${esc(c.name)}`:""}</b>
+      <select id="rep-sort">${[["az","Alfabetycznie A–Z"],["za","Alfabetycznie Z–A"],["pdesc","Postęp – najwyższy"],["pasc","Postęp – najniższy"],["next","Najbliżej awansu"],["avail","Najwięcej reputacji do zebrania"]].map(([v,n])=>`<option value="${v}"${U.sort===v?" selected":""}>${n}</option>`).join("")}</select>
+      <label><input type="checkbox" id="rep-group"${U.group?" checked":""}> Grupuj jak w grze</label>
+      <span class="meta">${when?`Stan z gry: ${when}`:"Brak stanu reputacji z gry – połącz addon (1.4.0+). Sumy reputacji z questów działają bez tego."}</span>
+    </div>
+    <p class="hint" style="margin-top:0">„Do zebrania” = suma reputacji z nieukończonych, niepowtarzalnych questów dostępnych dla tej postaci (wg bazy lub dokładnie wg gry, jeśli quest był już oddany). Baza nie zna limitów reputacji ani bonusu rasowego.</p>
+    ${html}`;
+}
+$("#reps").addEventListener("click", e => {
+  const fav = e.target.closest("[data-fav]"); if (fav) { const f = fav.dataset.fav; S.repFav ||= {}; S.repFav[f] = !S.repFav[f]; save(); renderReps(); return; }
+  const hd = e.target.closest("[data-hide]");
+  if (hd) { const f = hd.dataset.hide; S.repHide ||= {}; const cur = S.repHide[f] ?? HIDDEN_BY_DEFAULT.has(+f); S.repHide[f] = !cur; save(); renderReps(); return; }
+  const q = e.target.closest("[data-open]"); if (q) { setView("list"); select(+q.dataset.open); return; }
+  const r = e.target.closest("[data-f]"); if (r) { const f = +r.dataset.f; repOpen.has(f) ? repOpen.delete(f) : repOpen.add(f); renderReps(); }
+});
+$("#reps").addEventListener("change", e => {
+  if (e.target.id === "rep-sort") { S.repUi.sort = e.target.value; save(); renderReps(); }
+  if (e.target.id === "rep-group") { S.repUi.group = e.target.checked; save(); renderReps(); }
+});
+
 // ---------- wiring ----------
 let view = "list";
 // ---------- sortowanie (osobne opcje dla list i dla stref) ----------
@@ -1108,8 +1310,8 @@ function fillSort(){
 }
 
 // ---------- reset filtrów: domyślnie „wszystko” ----------
-const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false, reward:"", faction:"", itype:""};
-const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"], reward:["reward","faction"], itype:["itype"]};
+const FDEF = {q:"", status:"all", zone:"", min:"", max:"", mine:false, nw:false, rep:false, chain:false, reward:"", faction:"", itype:"", slot:""};
+const FKEYS = {q:["q"], status:["status"], zone:["zone"], lvl:["min","max"], mine:["mine"], nw:["nw"], rep:["rep"], chain:["chain"], reward:["reward","faction"], itype:["itype"], slot:["slot"]};
 const fval = k => k === "itype" ? [...selectedItypes()].sort().join(",") : F[k].type === "checkbox" ? F[k].checked : F[k].value;
 const fset = (k, v) => {
   if (k === "itype") { const want = new Set(v ? v.split(",") : []); document.querySelectorAll("#f-itype input").forEach(i => i.checked = want.has(i.value)); return; }
@@ -1133,18 +1335,19 @@ $("#f-resetall").onclick = () => resetFilters(Object.keys(FKEYS));
 function refresh(keepScroll){
   computeReps(); setTimeout(whRefresh, 0);
   F.faction.hidden = F.reward.value !== "rep";
-  if (view==="zones") renderZones(); else renderList(keepScroll);
+  if (view==="zones") renderZones(); else if (view==="reps") renderReps(); else renderList(keepScroll);
   renderDetail(); renderStats(); updateResetButtons();
-  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:F.reward.value, faction:F.faction.value, itype:fval("itype"), view};
+  S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:F.reward.value, faction:F.faction.value, itype:fval("itype"), slot:F.slot.value, view};
   save();
 }
 function setView(v){
   view = v;
-  for (const [t, name] of [["#tab-list","list"],["#tab-zones","zones"],["#tab-daily","daily"]]) $(t).classList.toggle("on", v===name);
-  const isList = v !== "zones";
+  for (const [t, name] of [["#tab-list","list"],["#tab-zones","zones"],["#tab-daily","daily"],["#tab-reps","reps"]]) $(t).classList.toggle("on", v===name);
+  const isList = v === "list" || v === "daily";
   $("#list").style.display = isList ? "" : "none";
   $("#detail").style.display = isList ? "" : "none";
-  $("#zones").style.display = isList ? "none" : "block";
+  $("#zones").style.display = v === "zones" ? "block" : "none";
+  $("#reps").style.display = v === "reps" ? "block" : "none";
   fillSort();
   if (selected != null && Q[selected] && (freq(selected) > 0) !== (v === "daily")) selected = null;
   refresh();
@@ -1159,6 +1362,7 @@ function select(id){
 $("#tab-list").onclick = () => setView("list");
 $("#tab-zones").onclick = () => setView("zones");
 $("#tab-daily").onclick = () => setView("daily");
+$("#tab-reps").onclick = () => setView("reps");
 $("#btn-filters").onclick = () => $("#filters").classList.toggle("open");
 $("#charsel").onchange = e => { S.active = e.target.value; save(); refresh(); };
 $("#charedit").onclick = () => char() ? openCharDialog(true) : openCharDialog(false);
@@ -1166,6 +1370,7 @@ $("#charnew").onclick = () => openCharDialog(false);
 $("#f-lvlchar").onclick = () => { const c=char(); if (!c) return; F.min.value=Math.max(1,c.level-3); F.max.value=Math.min(60,c.level+4); shown=200; refresh(); };
 let tmr; F.q.oninput = () => { clearTimeout(tmr); tmr = setTimeout(()=>{ shown=200; refresh(); }, 120); };
 $("#f-itype").addEventListener("change", () => { shown = 200; refresh(); });
+F.slot.onchange = () => { shown = 200; refresh(); };
 for (const k of ["status","zone","min","max","mine","nw","rep","chain","reward","faction"]) F[k].onchange = () => { F.faction.hidden = F.reward.value !== "rep"; shown=200; refresh(); };
 function buildFactionSelect(){
   const seen = {};
@@ -1179,7 +1384,8 @@ document.addEventListener("mouseover", e => {
   if (!el) { tip.hidden = true; return; }
   if (el.classList.contains("wh-ok")) { tip.hidden = true; return; }
   const iid = +el.dataset.item, it = DB.items[iid], fit = itemFit(it, char());
-  tip.innerHTML = `<b>${esc(it?.n||("Przedmiot #"+iid))}</b><br>${esc(itemKind(it))}${it?.il?` · item level ${it.il}`:""}${it?.rl?`<br>Wymagany poziom ${it.rl}`:""}${fit===true?'<br><span class="ok">Pasuje do Twojej klasy</span>':fit===false?'<br><span class="no">Nie dla Twojej klasy</span>':""}${PROF[char()?.cls]?.l40 && it?.c===4 && it?.sc===PROF[char().cls].l40?'<br><span class="meta">Ten typ zbroi od 40. poziomu</span>':""}`;
+  const sl = slotOf(iid), slName = sl ? SLOTS.find(x => x[0] === sl)[1] : "";
+  tip.innerHTML = `<b>${esc(it?.n||("Przedmiot #"+iid))}</b><br>${esc(itemKind(it))}${slName?` · ${esc(slName)}`:""}${it?.il?` · item level ${it.il}`:""}${it?.rl?`<br>Wymagany poziom ${it.rl}`:""}${fit===true?'<br><span class="ok">Pasuje do Twojej klasy</span>':fit===false?'<br><span class="no">Nie dla Twojej klasy</span>':""}${PROF[char()?.cls]?.l40 && it?.c===4 && it?.sc===PROF[char().cls].l40?'<br><span class="meta">Ten typ zbroi od 40. poziomu</span>':""}`;
   tip.hidden = false;
   const r = el.getBoundingClientRect();
   tip.style.left = Math.min(innerWidth - 290, Math.max(4, r.left - 120)) + "px";
@@ -1235,7 +1441,7 @@ $("#zones").addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.target.matches("input,textarea,select") || document.querySelector("dialog[open]")) { if (e.key==="Escape") e.target.blur(); return; }
   if (e.key==="/") { e.preventDefault(); F.q.focus(); F.q.select(); return; }
-  if (view==="zones") return;
+  if (view==="zones" || view==="reps") return;
   const i = current.indexOf(selected);
   if (e.key==="j"||e.key==="ArrowDown") { e.preventDefault(); const n=current[Math.min(current.length-1,i+1)]; if (n!=null) { if (current.indexOf(n)>=shown) { shown+=300; renderList(true); } select(n); } }
   else if (e.key==="k"||e.key==="ArrowUp") { e.preventDefault(); const n=current[Math.max(0,i-1)]; if (n!=null) select(n); }
@@ -1256,6 +1462,7 @@ buildFactionSelect(); buildItypeBoxes();
 { const old = {weapon:"melee,ranged", armor:"cloth,leather,mail,plate,shield", jewel:"jewel", other:"consum,bag,mat,recipe,misc"}[u.reward];
   if (old) { u.reward = ""; u.itype = old; } }
 if (u.itype) fset("itype", u.itype);
+buildSlotSelect(); if (u.slot) { F.slot.value = u.slot; if (F.slot.selectedIndex < 0) F.slot.value = ""; }
 if (u.reward) F.reward.value = u.reward; if (u.faction) F.faction.value = u.faction; F.faction.hidden = F.reward.value !== "rep";
 $("#opt-wh").checked = !!S.wh; if (S.wh) loadWowhead();
 $("#dbinfo").textContent = `Baza: ${DB.meta.quests} questów · ${DB.meta.source}${DB.meta.questiedb?" @ "+DB.meta.questiedb:""}`;
