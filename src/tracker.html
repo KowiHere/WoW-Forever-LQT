@@ -65,6 +65,17 @@ textarea{width:100%;min-height:70px;resize:vertical}
 .empty{color:var(--muted);padding:30px;text-align:center}
 #zones{padding:12px 16px;grid-column:2 / 4;overflow:auto;display:none}
 #reps{padding:12px 16px;grid-column:2 / 4;overflow:auto;display:none}
+#plan{padding:12px 16px;grid-column:2 / 4;overflow:auto;display:none}
+.plan-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.pgrp{display:grid;grid-template-columns:18px 22px minmax(0,1fr) auto;gap:8px;align-items:center;margin:10px 0 2px;padding:6px 8px;border-radius:6px;background:#1e1a14;border:1px solid var(--line);cursor:pointer}
+.pgrp .pn{font-weight:600;color:var(--gold)}
+.pq{display:grid;grid-template-columns:22px 40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 8px 4px 34px;border-radius:4px;cursor:pointer;font-size:13px}
+.pq:hover{background:#1f1a12}
+.pq.done .pnm{text-decoration:line-through;color:var(--muted)}
+.pq .pnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.star{background:none;border:none;padding:0 2px;font-size:15px;color:var(--muted);cursor:pointer;line-height:1}
+.star.on{color:var(--gold)}
+.qstar{margin-right:4px;font-size:14px}
 .rep-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .rep-tools label{display:flex;gap:6px;align-items:center}
 .rgrp{margin:12px 0 4px;color:var(--gold);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--line);padding-bottom:3px}
@@ -139,8 +150,8 @@ a.ico.wh-ok .emo{display:none}a.ico.wh-ok{background:none;border:none;width:auto
 #tip b{color:var(--text)}#tip .ok{color:var(--green)}#tip .no{color:var(--red)}
 .rewards li{display:flex;gap:6px;align-items:center}
 kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:11px}
-@media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)} #detail{position:fixed;inset:56px 0 0 auto;width:min(440px,100%);display:none;z-index:5;box-shadow:-8px 0 20px #0008} #detail.open{display:block} #zones,#reps{grid-column:2/3}}
-@media (max-width:700px){main{grid-template-columns:1fr} aside{display:none} aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:6} #zones,#reps{grid-column:1/2}}
+@media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr)} #detail{position:fixed;inset:56px 0 0 auto;width:min(440px,100%);display:none;z-index:5;box-shadow:-8px 0 20px #0008} #detail.open{display:block} #zones,#reps,#plan{grid-column:2/3}}
+@media (max-width:700px){main{grid-template-columns:1fr} aside{display:none} aside.open{display:block;position:fixed;inset:56px 0 0 0;z-index:6} #zones,#reps,#plan{grid-column:1/2}}
 </style>
 </head>
 <body>
@@ -164,6 +175,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <button id="tab-zones">Strefy</button>
     <button id="tab-daily" title="Questy dzienne i tygodniowe"><span class="dq">!</span>Daily</button>
     <button id="tab-reps" title="Tracker reputacji">★ Reputacja</button>
+    <button id="tab-plan" title="Plan: ulubione questy i strefy, trasy XP / Gearing / Profesje / Gold">📋 Plan</button>
     <button id="btn-filters" title="Filtry" style="display:none">Filtry</button>
   </div>
   <div class="grow"></div>
@@ -230,6 +242,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
   <section id="detail"><div class="empty">Wybierz questa z listy.</div></section>
   <section id="zones"></section>
   <section id="reps"></section>
+  <section id="plan"></section>
 </main>
 
 <dialog id="dlg-char">
@@ -705,7 +718,7 @@ function renderList(keepScroll){
     return `<div class="qrow ${s==="d"?"done":""} ${s==="x"?"skip":""} ${id===selected?"sel":""}" data-id="${id}">
       <input type="checkbox" class="cb" data-done="${id}" ${s==="d"?"checked":""} title="Ukończony">
       <span class="lvl ${lvlColor(q.lvl,c)}">${q.lvl||"?"}</span>
-      <div style="min-width:0"><div class="nm ${freq(id)?"daily":""}">${freq(id)?`<span class="dq" title="${freq(id)===2?"Quest tygodniowy":"Quest dzienny"}">!</span>`:""}${esc(q.n)} ${chainPill(id)} ${isNew(id)?'<span class="pill new">Forever</span>':""}${q.flags&1?' <span class="pill lk">powt.</span>':""}</div>
+      <div style="min-width:0"><div class="nm ${freq(id)?"daily":""}"><button class="star qstar${isFavQ(id)?" on":""}" data-star="${id}" title="${isFavQ(id)?"Usuń z planu":"Dodaj do planu (ulubione)"}">${isFavQ(id)?"★":"☆"}</button>${freq(id)?`<span class="dq" title="${freq(id)===2?"Quest tygodniowy":"Quest dzienny"}">!</span>`:""}${esc(q.n)} ${chainPill(id)} ${isNew(id)?'<span class="pill new">Forever</span>':""}${q.flags&1?' <span class="pill lk">powt.</span>':""}</div>
       <div class="sub">${esc(zoneName(q.z||0))}${start?" · "+esc(start):""}${g?` · <span title="Ten sam quest u innych NPC – szczegóły w karcie questa">📍 ${g.length} lokalizacji</span>`:""}</div></div>
       ${rewardCell(id, c)}
       ${pill}</div>`;
@@ -800,6 +813,7 @@ function renderDetail(){
       ${freq(id)?`<span class="meta">· ukończenie ważne do resetu ${new Date(lastReset(freq(id))+(freq(id)===2?WEEK:DAY)).toLocaleString("pl-PL",{weekday:"short",hour:"2-digit",minute:"2-digit"})}${(freq(id)===2?S.resets?.weekly:S.resets?.daily)?"":" (szacunkowo – dokładną godzinę poda addon)"}</span>`:""}
     </div>
     <div class="statusbar">
+      <button data-star="${id}" class="${isFavQ(id)?"on":""}" title="Klawisz f">${isFavQ(id)?"★ W planie":"☆ Do planu"}</button>
       <button data-set="" class="${!s?"on":""}">Nie rozpoczęty</button>
       <button data-set="a" class="${s==="a"?"on":""}">W toku</button>
       <button data-set="d" class="${s==="d"?"on":""}">✔ Ukończony</button>
@@ -848,7 +862,7 @@ function renderZones(){
   }[F.sort.value] || byName;
   const zs = Object.keys(agg).map(Number).filter(z=>z>0).sort(zsort);
   const cs = Object.keys(agg).map(Number).filter(z=>z<=0).sort(zsort);
-  const card = z => { const a=agg[z]; return `<div class="zcard" data-z="${z}"><div class="t"><span class="n">${esc(zoneName(z))}</span><span class="meta">${a.min<99?a.min+"–"+a.max:""}</span></div>
+  const card = z => { const a=agg[z]; return `<div class="zcard" data-z="${z}"><div class="t"><span class="n"><button class="star${isFavZ(z)?" on":""}" data-zstar="${z}" title="${isFavZ(z)?"Usuń strefę z planu":"Dodaj strefę do planu"}">${isFavZ(z)?"★":"☆"}</button>${esc(zoneName(z))}</span><span class="meta">${a.min<99?a.min+"–"+a.max:""}</span></div>
      <div class="bar"><i style="width:${a.t?a.d*100/a.t:0}%"></i></div>
      <div class="s">${a.d}/${a.t} ukończonych${a.a?` · ${a.a} w toku`:""}${a.av?` · <span style="color:var(--gold)">${a.av} dostępnych</span>`:""}</div></div>`; };
   $("#zones").innerHTML = `<h3 style="color:var(--gold);margin:4px 0 10px">Strefy</h3><div class="zgrid">${zs.map(card).join("")}</div>
@@ -894,7 +908,7 @@ $("#io-file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { const s = JSON.parse(await f.text()); if (!s.chars || !s.progress) throw 0;
     if (!confirm("Zastąpić obecny postęp danymi z pliku?")) return;
-    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}, freq:s.freq||{}, freqSrc:s.freqSrc||{}, resets:s.resets||{}, sorts:s.sorts||{}, rew:s.rew||{}, wh:!!s.wh, slots:s.slots||{}, qrep:s.qrep||{}, facNames:s.facNames||{}, repFav:s.repFav||{}, repHide:s.repHide||{}, repUi:s.repUi}; save(); renderChars(); refresh(); $("#dlg-io").close();
+    S = {chars:s.chars, active:s.active, progress:s.progress, ui:s.ui||{}, freq:s.freq||{}, freqSrc:s.freqSrc||{}, resets:s.resets||{}, sorts:s.sorts||{}, rew:s.rew||{}, wh:!!s.wh, slots:s.slots||{}, qrep:s.qrep||{}, facNames:s.facNames||{}, repFav:s.repFav||{}, repHide:s.repHide||{}, repUi:s.repUi, plan:s.plan||{}, planUi:s.planUi}; save(); renderChars(); refresh(); $("#dlg-io").close();
   } catch { alert("Nieprawidłowy plik kopii zapasowej."); }
   e.target.value = "";
 };
@@ -1294,6 +1308,146 @@ $("#reps").addEventListener("change", e => {
   if (e.target.id === "rep-group") { S.repUi.group = e.target.checked; save(); renderReps(); }
 });
 
+// ---------- plan: ulubione questy i strefy + trasy ----------
+// Odmiana: 1 quest, 2–4 questy (poza 12–14), 5+ questów
+const plQ = n => n === 1 ? "quest" : (n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14)) ? "questy" : "questów";
+const plG = n => n === 1 ? "grupie" : "grupach";
+const planOf = () => ((S.plan ||= {})[S.active || "_"] ||= {q:{}, z:{}});
+const isFavQ = id => { const p = planOf().q; if (p[id]) return true; const g = grp(id); return !!(g && g.some(m => p[m])); };
+const isFavZ = z => !!planOf().z[z];
+function toggleFavQ(id){
+  const p = planOf().q, g = grp(id) || [id];
+  if (isFavQ(id)) for (const m of g) delete p[m]; else p[id] = Date.now();
+  save(); refresh(true);
+}
+function toggleFavZ(z){ const p = planOf().z; if (p[z]) delete p[z]; else p[z] = Date.now(); save(); refresh(true); }
+
+const PROFESSIONS = [[171,"Alchemia","Alchemy"],[164,"Kowalstwo","Blacksmithing"],[185,"Gotowanie","Cooking"],[333,"Zaklinanie","Enchanting"],
+  [202,"Inżynieria","Engineering"],[129,"Pierwsza pomoc","First Aid"],[356,"Wędkarstwo","Fishing"],[182,"Zielarstwo","Herbalism"],
+  [165,"Kaletnictwo","Leatherworking"],[186,"Górnictwo","Mining"],[393,"Skórowanie","Skinning"],[197,"Krawiectwo","Tailoring"],
+  ["writ","Craftsman’s Writ (wszystkie)",null]];
+const PLAN_MODES = [["fav","★ Ulubione"],["xp","Trasa: XP"],["gear","Trasa: Gearing"],["prof","Trasa: Profesje"],["gold","Trasa: Gold"]];
+const planOpen = {}; // stan rozwinięcia grup (tylko w tej sesji)
+// Quest, który ma sens planować: pasuje do postaci, nieukończony, niepominięty, nie dzienny
+const plannable = (id, c) => isListed(id) && elig(id, c) && !["d","x"].includes(gSt(id)) && !freq(id);
+function planDefaults(mode, c){
+  const L = c?.level || 1;
+  return mode === "xp" ? [L, Math.min(60, L + 5)] : mode === "gear" ? [L, Math.min(60, L + 10)] : [1, 60];
+}
+// Brakujące poprzednie kroki łańcucha (do Gearingu): idziemy po wymaganiach w górę
+function missingPrereqs(id, c, seen = new Set(), depth = 0){
+  const out = [];
+  if (depth > 20) return out;
+  const q = Q[id];
+  const reqs = [...(q.pre||[])];
+  if ((q.pre1||[]).length && !q.pre1.some(p => gSt(p) === "d")) { const alt = q.pre1.find(p => Q[p] && elig(p, c)) ?? q.pre1.find(p => Q[p]); if (alt) reqs.push(alt); }
+  for (const p of reqs) {
+    if (!Q[p] || gSt(p) === "d" || seen.has(p)) continue;
+    seen.add(p); out.push(...missingPrereqs(p, c, seen, depth + 1), p);
+  }
+  return out;
+}
+function planCandidates(mode, c, lo, hi){
+  const inRange = id => { const l = Q[id].lvl || 0; return l >= lo && l <= hi; };
+  const res = new Map(); // id -> {why}
+  if (mode === "fav") {
+    for (const id of Object.keys(planOf().q).map(Number)) if (Q[id]) res.set(id, {});
+    return res;
+  }
+  for (const id of IDS) {
+    if (!plannable(id, c) || !inRange(id)) continue;
+    const q = Q[id];
+    if (mode === "xp") { if ((q.z||0) > 0 && !(q.flags & 1)) res.set(id, {}); }
+    else if (mode === "gear") {
+      const items = (q.rw||[]).map(i => DB.items[i]).filter(it => isGear(it) && itemFit(it, c) === true);
+      if (items.length) {
+        res.set(id, {gear:true});
+        for (const p of missingPrereqs(id, c)) if (!res.has(p)) res.set(p, {forQ:id});
+      }
+    } else if (mode === "prof") {
+      const P = S.planUi?.prof ?? 164;
+      const ok = P === "writ" ? q.n.startsWith("Craftsman") : (q.skill?.[0] === +P || DB.sorts[q.z] === (PROFESSIONS.find(x => x[0] === +P)||[])[2]);
+      if (ok) res.set(id, {});
+    } else if (mode === "gold") { if (moneyOf(id) > 0) res.set(id, {}); }
+  }
+  return res;
+}
+function renderPlan(){
+  const c = char(), P = $("#plan");
+  const U = (S.planUi ||= {mode:"fav", prof:164});
+  if (!U.range || U.rangeMode !== U.mode) { U.range = planDefaults(U.mode, c); U.rangeMode = U.mode; }
+  const [lo, hi] = U.range;
+  const cand = planCandidates(U.mode, c, lo, hi);
+  // grupy: strefy (ulubione strefy zawsze widoczne w trybie Ulubione)
+  const groups = new Map();
+  for (const [id, info] of cand) { const z = Q[id].z || 0; if (!groups.has(z)) groups.set(z, []); groups.get(z).push([id, info]); }
+  if (U.mode === "fav") for (const z of Object.keys(planOf().z).map(Number)) if (!groups.has(z)) groups.set(z, []);
+  const gmin = list => list.length ? Math.min(...list.map(([id]) => Q[id].lvl || 99)) : 99;
+  let order = [...groups.keys()];
+  if (U.mode === "gold") order.sort((a,b) => Math.max(0,...groups.get(b).map(([id]) => moneyOf(id))) - Math.max(0,...groups.get(a).map(([id]) => moneyOf(id))));
+  else order.sort((a,b) => gmin(groups.get(a)) - gmin(groups.get(b)) || zoneName(a).localeCompare(zoneName(b)));
+  const qrow = ([id, info]) => {
+    const q = Q[id], s = gSt(id), pe = gProg(id);
+    const pill = pe.rdy ? '<span class="pill rdy">Do oddania</span>' : s ? `<span class="pill ${s}">${STATUS[s]}</span>` : available(id, c) ? '<span class="pill av">Dostępny</span>' : '<span class="pill lk">zablok.</span>';
+    const why = info.forQ ? ` <span class="meta">→ wymagany do: ${esc(Q[info.forQ].n)}</span>` : "";
+    return `<div class="pq${s==="d"?" done":""}" data-open="${id}"><button class="star${isFavQ(id)?" on":""}" data-star="${id}">${isFavQ(id)?"★":"☆"}</button>
+      <span class="lvl ${lvlColor(q.lvl,c)}">${q.lvl||"?"}</span>
+      <span class="pnm">${esc(q.n)} ${chainPill(id)}${why}</span>${rewardCell(id, c)}${pill}</div>`;
+  };
+  const sortQ = list => list.sort((a,b) => U.mode === "gold" ? moneyOf(b[0]) - moneyOf(a[0]) : (Q[a[0]].lvl||99) - (Q[b[0]].lvl||99) || (Q[a[0]].st||0) - (Q[b[0]].st||0) || Q[a[0]].n.localeCompare(Q[b[0]].n));
+  let html = "";
+  for (const z of order) {
+    const list = sortQ(groups.get(z)), key = U.mode + ":" + z, open = planOpen[key] ?? true;
+    const lv = list.map(([id]) => Q[id].lvl).filter(Boolean);
+    const band = lv.length ? `poz. ${Math.min(...lv)}–${Math.max(...lv)}` : "";
+    const extra = U.mode === "fav" && !list.length ? "brak oznaczonych questów – rozwiń, by zobaczyć wszystkie dostępne" : "";
+    html += `<div class="pgrp" data-pg="${key}"><span class="meta">${open?"▾":"▸"}</span>
+      <button class="star${isFavZ(z)?" on":""}" data-zstar="${z}" title="${isFavZ(z)?"Usuń strefę z planu":"Dodaj strefę do planu"}">${isFavZ(z)?"★":"☆"}</button>
+      <span class="pn">${esc(zoneName(z))}</span><span class="meta">${band}${band?" · ":""}${list.length} ${plQ(list.length)}${extra?" · "+extra:""}</span></div>`;
+    if (open) {
+      if (list.length) html += list.map(qrow).join("");
+      else if (U.mode === "fav") {
+        const all = IDS.filter(id => (Q[id].z||0) === z && plannable(id, c)).map(id => [id, {}]);
+        html += all.length ? sortQ(all).map(qrow).join("") : `<div class="meta" style="padding:4px 34px">Brak nieukończonych questów w tej strefie.</div>`;
+      }
+    }
+  }
+  const info = {
+    fav: "Gwiazdka ☆ przy queście (lista, karta questa, klawisz f) albo przy strefie (widok Strefy, ta lista) dodaje do planu. Plan jest osobny dla każdej postaci.",
+    xp: "Nieukończone, niepowtarzalne questy strefowe w zakresie poziomów, pogrupowane po strefach i ułożone wg poziomu i kroków łańcuchów. XP przy queście jest liczone dla obecnego poziomu postaci – sum celowo nie pokazujemy.",
+    gear: "Questy z nagrodą pasującą do klasy postaci (broń i zbroja) w zakresie poziomów, razem z brakującymi wcześniejszymi krokami łańcucha (oznaczone „wymagany do”).",
+    prof: "Questy wymagające wybranej profesji albo z jej kategorii. „Craftsman’s Writ” nie mają w bazie przypisanej profesji, dlatego są osobną pozycją.",
+    gold: "Questy o znanej nagrodzie pieniężnej – baza jej nie ma, addon uczy się jej z gry (dziennik i oddania). Na początku lista będzie prawie pusta.",
+  }[U.mode];
+  P.innerHTML = `<div class="plan-tools">
+      <b style="color:var(--gold)">Plan${c?` – ${esc(c.name)}`:""}</b>
+      <select id="plan-mode">${PLAN_MODES.map(([v,n]) => `<option value="${v}"${U.mode===v?" selected":""}>${n}</option>`).join("")}</select>
+      ${U.mode==="prof"?`<select id="plan-prof">${PROFESSIONS.map(([v,n]) => `<option value="${v}"${String(U.prof)===String(v)?" selected":""}>${n}</option>`).join("")}</select>`:""}
+      ${U.mode!=="fav"?`<span class="meta">Poziom questa</span><input type="number" id="plan-lo" min="1" max="60" value="${lo}"> – <input type="number" id="plan-hi" min="1" max="60" value="${hi}">
+        <button id="plan-reset" title="Domyślny zakres dla tego trybu">↺</button>`:""}
+      <span class="meta">${cand.size} ${plQ(cand.size)} w ${order.length} ${plG(order.length)}</span>
+    </div>
+    <p class="hint" style="margin-top:0">${info}</p>
+    ${html || `<div class="empty">${U.mode==="fav"?"Plan jest pusty – dodaj questy lub strefy gwiazdką ☆.":"Brak questów dla tych ustawień."}</div>`}`;
+}
+$("#plan").addEventListener("click", e => {
+  const st = e.target.closest("[data-star]"); if (st) { e.stopPropagation(); toggleFavQ(+st.dataset.star); return; }
+  const zs = e.target.closest("[data-zstar]"); if (zs) { e.stopPropagation(); toggleFavZ(+zs.dataset.zstar); return; }
+  if (e.target.id === "plan-reset") { S.planUi.range = planDefaults(S.planUi.mode, char()); save(); renderPlan(); return; }
+  const g = e.target.closest("[data-pg]"); if (g) { const k = g.dataset.pg; planOpen[k] = !(planOpen[k] ?? true); renderPlan(); return; }
+  const q = e.target.closest("[data-open]"); if (q) { const id = +q.dataset.open; setView(freq(id) ? "daily" : "list"); select(id); }
+});
+$("#plan").addEventListener("change", e => {
+  const U = S.planUi;
+  if (e.target.id === "plan-mode") { U.mode = e.target.value; U.rangeMode = null; }
+  if (e.target.id === "plan-prof") U.prof = e.target.value === "writ" ? "writ" : +e.target.value;
+  if (e.target.id === "plan-lo" || e.target.id === "plan-hi") {
+    const lo = Math.max(1, Math.min(60, +$("#plan-lo").value || 1)), hi = Math.max(lo, Math.min(60, +$("#plan-hi").value || 60));
+    U.range = [lo, hi];
+  }
+  save(); renderPlan();
+});
+
 // ---------- wiring ----------
 let view = "list";
 // ---------- sortowanie (osobne opcje dla list i dla stref) ----------
@@ -1335,19 +1489,20 @@ $("#f-resetall").onclick = () => resetFilters(Object.keys(FKEYS));
 function refresh(keepScroll){
   computeReps(); setTimeout(whRefresh, 0);
   F.faction.hidden = F.reward.value !== "rep";
-  if (view==="zones") renderZones(); else if (view==="reps") renderReps(); else renderList(keepScroll);
+  if (view==="zones") renderZones(); else if (view==="reps") renderReps(); else if (view==="plan") renderPlan(); else renderList(keepScroll);
   renderDetail(); renderStats(); updateResetButtons();
   S.ui = {status:F.status.value, zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:F.reward.value, faction:F.faction.value, itype:fval("itype"), slot:F.slot.value, view};
   save();
 }
 function setView(v){
   view = v;
-  for (const [t, name] of [["#tab-list","list"],["#tab-zones","zones"],["#tab-daily","daily"],["#tab-reps","reps"]]) $(t).classList.toggle("on", v===name);
+  for (const [t, name] of [["#tab-list","list"],["#tab-zones","zones"],["#tab-daily","daily"],["#tab-reps","reps"],["#tab-plan","plan"]]) $(t).classList.toggle("on", v===name);
   const isList = v === "list" || v === "daily";
   $("#list").style.display = isList ? "" : "none";
   $("#detail").style.display = isList ? "" : "none";
   $("#zones").style.display = v === "zones" ? "block" : "none";
   $("#reps").style.display = v === "reps" ? "block" : "none";
+  $("#plan").style.display = v === "plan" ? "block" : "none";
   fillSort();
   if (selected != null && Q[selected] && (freq(selected) > 0) !== (v === "daily")) selected = null;
   refresh();
@@ -1363,6 +1518,7 @@ $("#tab-list").onclick = () => setView("list");
 $("#tab-zones").onclick = () => setView("zones");
 $("#tab-daily").onclick = () => setView("daily");
 $("#tab-reps").onclick = () => setView("reps");
+$("#tab-plan").onclick = () => setView("plan");
 $("#btn-filters").onclick = () => $("#filters").classList.toggle("open");
 $("#charsel").onchange = e => { S.active = e.target.value; save(); refresh(); };
 $("#charedit").onclick = () => char() ? openCharDialog(true) : openCharDialog(false);
@@ -1415,12 +1571,14 @@ $("#opt-wh").onchange = e => { S.wh = e.target.checked; save(); if (S.wh) loadWo
 F.sort.onchange = () => { (S.sorts ||= {})[sortKind()] = F.sort.value; shown=200; refresh(); };
 
 $("#list").addEventListener("click", e => {
+  const st = e.target.closest("[data-star]"); if (st) { e.stopPropagation(); toggleFavQ(+st.dataset.star); return; }
   const cb = e.target.closest("[data-done]");
   if (cb) { e.stopPropagation(); const id=+cb.dataset.done; setStatus(id, cb.checked?"d":""); return; }
   if (e.target.id==="more") { shown += 300; renderList(true); return; }
   const row = e.target.closest(".qrow"); if (row) select(+row.dataset.id);
 });
 $("#detail").addEventListener("click", e => {
+  const sb = e.target.closest("[data-star]"); if (sb) { toggleFavQ(+sb.dataset.star); return; }
   const b = e.target.closest("[data-set]"); if (b) { setStatus(selected, b.dataset.set); return; }
   const fb = e.target.closest("[data-freq]");
   if (fb) { const f = +fb.dataset.freq; S.freq ||= {}; S.freqSrc ||= {};
@@ -1435,19 +1593,21 @@ $("#detail").addEventListener("input", e => {
   save();
 });
 $("#zones").addEventListener("click", e => {
+  const zs = e.target.closest("[data-zstar]"); if (zs) { e.stopPropagation(); toggleFavZ(+zs.dataset.zstar); return; }
   const z = e.target.closest("[data-z]"); if (!z) return;
   F.zone.value = z.dataset.z; F.status.value = "todo"; shown=200; setView("list");
 });
 document.addEventListener("keydown", e => {
   if (e.target.matches("input,textarea,select") || document.querySelector("dialog[open]")) { if (e.key==="Escape") e.target.blur(); return; }
   if (e.key==="/") { e.preventDefault(); F.q.focus(); F.q.select(); return; }
-  if (view==="zones" || view==="reps") return;
+  if (view==="zones" || view==="reps" || view==="plan") return;
   const i = current.indexOf(selected);
   if (e.key==="j"||e.key==="ArrowDown") { e.preventDefault(); const n=current[Math.min(current.length-1,i+1)]; if (n!=null) { if (current.indexOf(n)>=shown) { shown+=300; renderList(true); } select(n); } }
   else if (e.key==="k"||e.key==="ArrowUp") { e.preventDefault(); const n=current[Math.max(0,i-1)]; if (n!=null) select(n); }
   else if (selected!=null && e.key==="d") setStatus(selected, gSt(selected)==="d"?"":"d");
   else if (selected!=null && e.key==="a") setStatus(selected, gSt(selected)==="a"?"":"a");
   else if (selected!=null && e.key==="x") setStatus(selected, gSt(selected)==="x"?"":"x");
+  else if (selected!=null && e.key==="f") toggleFavQ(selected);
   else if (e.key==="Escape") $("#detail").classList.remove("open");
 });
 if (matchMedia("(max-width:700px)").matches) $("#btn-filters").style.display="";

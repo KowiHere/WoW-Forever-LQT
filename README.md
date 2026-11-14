@@ -36,6 +36,17 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
   (z przełącznikiem na płaską listę), sortowanie (A–Z, Z–A, postęp, najbliżej awansu, najwięcej do zebrania),
   ★ ulubione na górze, „ukryte” na dole (wyszarzone, do przywrócenia). Po rozwinięciu frakcji: nieukończone questy,
   z których można jeszcze zebrać reputację.
+- Zakładka **Plan** (osobny dla każdej postaci), z rozwijanymi grupami stref:
+  - **★ Ulubione**: questy oznaczone gwiazdką ☆ (w liście, w karcie questa, klawisz `f`) i ulubione strefy
+    (gwiazdka w widoku Strefy). Ulubiona strefa bez oznaczonych questów pokazuje wszystkie nieukończone questy.
+  - **Trasa: XP**: nieukończone, niepowtarzalne questy strefowe w zakresie poziomów (domyślnie poziom postaci +5).
+  - **Trasa: Gearing**: questy z bronią lub zbroją pasującą do klasy (domyślnie +10 poziomów) razem z brakującymi
+    wcześniejszymi krokami łańcucha („→ wymagany do: …”).
+  - **Trasa: Profesje**: questy wymagające profesji albo z jej kategorii. „Craftsman's Writ” są osobno, bo baza nie
+    przypisuje im profesji.
+  - **Trasa: Gold**: questy o znanej nagrodzie pieniężnej (uczy się z gry przez addon).
+  Kolejność jest automatyczna: strefy wg poziomu, questy wg poziomu i kroków łańcucha. Sum XP celowo nie ma, bo XP
+  maleje wraz z poziomem postaci.
 - Opcjonalnie **ikony i dymki z Wowhead** (oficjalny skrypt podpowiedzi, ładowany w Twojej przeglądarce, wymaga internetu).
 - **Synchronizacja z grą** przez addon: przyjęte, oddane, porzucone questy i „cele wykonane – do oddania”.
 - Kopia zapasowa postępu (eksport i import JSON).
