@@ -32,7 +32,8 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
   przedmiotów z dymkiem (typ, item level, wymagany poziom, czy pasuje do klasy). Filtr „Nagroda” (przedmiot dla mojej
   klasy, XP, pieniądze, reputacja z wyborem frakcji) i sortowanie „XP – najwięcej”.
 - Filtr **„Rodzaj przedmiotu w nagrodzie”** jako checkboxy: broń biała, broń dystansowa, tkanina, skóra, kolczuga, płyta,
-  tarcza/relikwia, biżuteria, mikstury i jedzenie, torby, materiały, przepisy, inne. Zaznaczone rodzaje łączą się przez
+  tarcze, relikwie (libram, totem, idol), przedmioty do drugiej ręki („Held In Off-hand”, rozpoznawane po slocie z gry),
+  biżuteria, mikstury i jedzenie, torby, materiały, przepisy, inne. Zaznaczone rodzaje łączą się przez
   „lub”. Razem z „Przedmiot dla mojej klasy” liczą się tylko przedmioty pasujące do klasy.
 - Filtr **„Slot / rodzaj broni”** (lista jednokrotnego wyboru): sloty ekwipunku (head … trinket, druga ręka) z gry
   przez addon oraz rodzaje broni z bazy. Łączy się z checkboxami rodzaju: przedmiot musi spełniać oba warunki naraz.

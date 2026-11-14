@@ -176,6 +176,8 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
     <symbol id="i-scroll" viewBox="0 0 16 16"><path d="M4 2.5h8v11H4zM6 5.5h4M6 8h4M6 10.5h2.5"/></symbol>
     <symbol id="i-mat" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M4 6.5c3 1 5 2 8 3.5M5 11c2-1 4-1 6-.5"/></symbol>
     <symbol id="i-bow" viewBox="0 0 16 16"><path d="M5 2c7 2 7 10 0 12M5 2v12M5 8h8M11 6l2 2-2 2"/></symbol>
+    <symbol id="i-orb" viewBox="0 0 16 16"><circle cx="8" cy="9.5" r="4.2"/><path d="M8 2.2v1.6M3.6 4.2l1.1 1.1M12.4 4.2l-1.1 1.1M6.6 8.2a1.6 1.6 0 0 1 1.6-1"/></symbol>
+    <symbol id="i-relic" viewBox="0 0 16 16"><path d="M5.5 2h5v12h-5zM5.5 5.5h5M5.5 9h5M7 7.2h2M7 10.8h2"/></symbol>
     <symbol id="i-box" viewBox="0 0 16 16"><path d="M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6"/></symbol>
   </defs>
 </svg>
@@ -295,6 +297,7 @@ kbd{background:#2c251b;border:1px solid var(--line);border-radius:3px;padding:0 
 "use strict";
 const DB = JSON.parse(document.getElementById("db").textContent);
 const Q = DB.quests;
+for (const [k, it] of Object.entries(DB.items)) it.id = +k; // ID potrzebne do slotu z gry
 const IDS = Object.keys(Q).map(Number);
 const STORE_KEY = "wowf-tracker-v1";
 
@@ -358,8 +361,13 @@ function itemFit(it, c){ // true / false / null (nie dotyczy)
   if (it.c === 4) return it.sc === 0 || pr.a.includes(it.sc);
   return it.sc === 14 || it.sc === 20 || pr.w.includes(it.sc);
 }
+// „Held In Off-hand”: w bazie to zbroja/inne (jak biżuteria) – rozpoznajemy po slocie z gry (addon)
+const isHoldable = it => !!it && it.c === 4 && it.sc === 0 && S.slots?.[it.id] === "INVTYPE_HOLDABLE";
+const RELIC_SUB = {7:"libram", 8:"idol", 9:"totem"};
 function itemKind(it){
   if (!it) return "Przedmiot";
+  if (isHoldable(it)) return "Do drugiej ręki (held in off-hand)";
+  if (it.c === 4 && RELIC_SUB[it.sc]) return "Relikwia – " + RELIC_SUB[it.sc];
   const base = (ITEM_CLASS[it.c]||["",""])[1] || "Przedmiot";
   if (it.c === 4 && ARMOR_SUB[it.sc]) return "Zbroja – " + ARMOR_SUB[it.sc];
   if (it.c === 2 && WEAPON_SUB[it.sc]) return "Broń – " + WEAPON_SUB[it.sc];
@@ -369,7 +377,7 @@ function itemKind(it){
 function itemIcon(it){
   const c = it?.c, sc = it?.sc;
   if (c === 2) return [[2,3,16,18].includes(sc) ? "bow" : "weapon", "weapon"];
-  if (c === 4) return sc === 0 ? ["jewel","jewel"] : ["armor","armor"];
+  if (c === 4) return isHoldable(it) ? ["orb","jewel"] : RELIC_SUB[sc] ? ["relic","armor"] : sc === 0 ? ["jewel","jewel"] : ["armor","armor"];
   if (c === 0 || c === 5) return ["potion","potion"];
   if (c === 1 || c === 11) return ["bag","other"];
   if (c === 9) return ["scroll","other"];
@@ -443,7 +451,9 @@ const ITYPES = [
   ["leather","Skóra",            "armor",  "armor",  it => it.c === 4 && it.sc === 2],
   ["mail",   "Kolczuga",         "armor",  "armor",  it => it.c === 4 && it.sc === 3],
   ["plate",  "Płyta",            "armor",  "armor",  it => it.c === 4 && it.sc === 4],
-  ["shield", "Tarcza / relikwia","armor",  "armor",  it => it.c === 4 && [6,7,8,9].includes(it.sc)],
+  ["shield", "Tarcze",           "armor",  "armor",  it => it.c === 4 && it.sc === 6],
+  ["relic",  "Relikwie (libram, totem, idol)", "relic", "armor", it => it.c === 4 && [7,8,9].includes(it.sc)],
+  ["offhand","Do drugiej ręki (held in off-hand)", "orb", "jewel", isHoldable],
   ["jewel",  "Biżuteria i inne", "jewel",  "jewel",  it => it.c === 4 && it.sc === 0],
   ["consum", "Mikstury, jedzenie","potion","potion", it => it.c === 0 || it.c === 5],
   ["bag",    "Torby, kołczany",  "bag",    "other",  it => it.c === 1 || it.c === 11],
@@ -478,7 +488,7 @@ function buildItypeBoxes(){
     for (const k of seen) counts[k] = (counts[k]||0) + 1;
   }
   $("#f-itype").innerHTML = ITYPES.map(([k, n, sym, kind]) =>
-    `<label title="Questy z nagrodą: ${n.toLowerCase()}"><input type="checkbox" value="${k}"><span class="ico k-${kind}"><svg><use href="#i-${sym}"/></svg></span>${n}<span class="cnt">${counts[k]||0}</span></label>`).join("");
+    `<label title="Questy z nagrodą: ${n.toLowerCase()}${k==="offhand"&&!hasSlots()?" – rozpoznawane po synchronizacji z addonem 1.4.0":""}"><input type="checkbox" value="${k}"><span class="ico k-${kind}"><svg><use href="#i-${sym}"/></svg></span>${n}<span class="cnt">${counts[k]||0}</span></label>`).join("");
 }
 // ---------- sloty ekwipunku (z gry przez addon) i rodzaje broni (z bazy) ----------
 const SLOTS = [
@@ -1013,7 +1023,10 @@ function applySync(sv){
   if (db.dailyReset) S.resets.daily = Math.max(S.resets.daily||0, db.dailyReset);
   if (db.weeklyReset) S.resets.weekly = Math.max(S.resets.weekly||0, db.weeklyReset);
   S.slots ||= {}; S.qrep ||= {}; S.facNames ||= {};
-  if (db.slots && Object.keys(db.slots).length) { S.slots = Object.fromEntries(Object.entries(db.slots).map(([k,v]) => [+k, v])); buildSlotSelect(); }
+  if (db.slots && Object.keys(db.slots).length) {
+    S.slots = Object.fromEntries(Object.entries(db.slots).map(([k,v]) => [+k, v])); buildSlotSelect();
+    const keep = fval("itype"); buildItypeBoxes(); fset("itype", keep);
+  }
   for (const [qid, t] of Object.entries(db.turnins || {})) {
     if (t && t.r && typeof t.r === "object") S.qrep[qid] = Object.fromEntries(Object.entries(t.r).map(([f,v]) => [f, +v]));
     if (t && ((+t.x||0) > 0 || (+t.m||0) > 0)) (S.rew ||= {})[qid] = {m:+t.m||0, x:+t.x||0, l:+t.l||0};
@@ -1527,7 +1540,7 @@ function refresh(keepScroll){
   F.faction.hidden = !groupSel("reward").has("rep");
   if (view==="zones") renderZones(); else if (view==="reps") renderReps(); else if (view==="plan") renderPlan(); else renderList(keepScroll);
   renderDetail(); renderStats(); updateResetButtons();
-  S.ui = {v:2, status:fval("status"), zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:fval("reward"), fit:F.fit.checked, faction:F.faction.value, itype:fval("itype"), slot:F.slot.value, view};
+  S.ui = {v:3, status:fval("status"), zone:F.zone.value, min:F.min.value, max:F.max.value, mine:F.mine.checked, nw:F.nw.checked, rep:F.rep.checked, chain:F.chain.checked, reward:fval("reward"), fit:F.fit.checked, faction:F.faction.value, itype:fval("itype"), slot:F.slot.value, view};
   save();
 }
 function setView(v){
@@ -1652,7 +1665,7 @@ if (matchMedia("(max-width:700px)").matches) $("#btn-filters").style.display="";
 buildZoneSelect();
 const u = S.ui||{};
 buildCheckGroups();
-if (u.v === 2) { fset("status", u.status||""); fset("reward", u.reward||""); F.fit.checked = !!u.fit; }
+if (u.v >= 2) { fset("status", u.status||""); fset("reward", u.reward||""); F.fit.checked = !!u.fit; }
 else {
   // stare pojedyncze listy -> checkboxy; nowy użytkownik zaczyna od „Dostępne teraz”
   const st = u.status === undefined ? "avail" : ({all:"", avail:"avail", todo:"a,avail,locked,rdy", a:"a,rdy", rdy:"rdy", d:"d", x:"x"}[u.status] ?? "");
@@ -1667,7 +1680,11 @@ if (u.sort && !S.sorts) S.sorts = {list:u.sort};
 buildFactionSelect(); buildItypeBoxes();
 { const old = {weapon:"melee,ranged", armor:"cloth,leather,mail,plate,shield", jewel:"jewel", other:"consum,bag,mat,recipe,misc"}[u.reward];
   if (old) { u.reward = ""; u.itype = old; } }
-if (u.itype) fset("itype", u.itype);
+if (u.itype) {
+  let it = u.itype;
+  if (u.v !== 3 && it.split(",").includes("shield") && !it.split(",").includes("relic")) it += ",relic"; // dawniej „Tarcza / relikwia”
+  fset("itype", it);
+}
 buildSlotSelect(); if (u.slot) { F.slot.value = u.slot; if (F.slot.selectedIndex < 0) F.slot.value = ""; }
 if (u.faction) F.faction.value = u.faction; F.faction.hidden = !groupSel("reward").has("rep");
 $("#opt-wh").checked = !!S.wh; if (S.wh) loadWowhead();
