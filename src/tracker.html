@@ -1341,8 +1341,6 @@ function renderReps(){
       <label title="Po rozwinięciu frakcji pokazuj też ukończone i pominięte questy (wyszarzone, na końcu)"><input type="checkbox" id="rep-done"${U.done?" checked":""}> Pokaż ukończone</label>
       <button id="rep-expand" title="Rozwiń listy questów wszystkich frakcji">▾ Rozwiń wszystko</button>
       <button id="rep-collapse" title="Zwiń wszystkie frakcje">▸ Zwiń wszystko</button>
-      <button id="rep-expand" title="Rozwiń listy questów wszystkich frakcji">▾ Rozwiń wszystko</button>
-      <button id="rep-collapse" title="Zwiń wszystkie frakcje">▸ Zwiń wszystko</button>
       <span class="meta">${when?`Stan z gry: ${when}`:"Brak stanu reputacji z gry – połącz addon (1.4.0+). Sumy reputacji z questów działają bez tego."}</span>
     </div>
     <p class="hint" style="margin-top:0">„Do zebrania” = suma reputacji z nieukończonych, niepowtarzalnych questów dostępnych dla tej postaci (wg bazy lub dokładnie wg gry, jeśli quest był już oddany). Baza nie zna limitów reputacji ani bonusu rasowego.</p>
@@ -1350,8 +1348,6 @@ function renderReps(){
 }
 $("#reps").addEventListener("click", e => {
   if (e.target.id === "rep-expand") { for (const f of allFactions(char())) repOpen.add(+f); renderReps(); return; }
-  if (e.target.id === "rep-collapse") { repOpen.clear(); renderReps(); return; }
-  if (e.target.id === "rep-expand") { document.querySelectorAll("#reps .frow[data-f]").forEach(r => repOpen.add(+r.dataset.f)); renderReps(); return; }
   if (e.target.id === "rep-collapse") { repOpen.clear(); renderReps(); return; }
   const fav = e.target.closest("[data-fav]"); if (fav) { const f = fav.dataset.fav; S.repFav ||= {}; S.repFav[f] = !S.repFav[f]; save(); renderReps(); return; }
   const hd = e.target.closest("[data-hide]");
@@ -1490,8 +1486,6 @@ function renderPlan(){
       <span class="meta">${cand.size} ${plQ(cand.size)} w ${order.length} ${plG(order.length)}</span>
       <button id="plan-expand" title="Rozwiń wszystkie strefy">▾ Rozwiń wszystko</button>
       <button id="plan-collapse" title="Zwiń wszystkie strefy">▸ Zwiń wszystko</button>
-      <button id="plan-expand" title="Rozwiń wszystkie strefy">▾ Rozwiń wszystko</button>
-      <button id="plan-collapse" title="Zwiń wszystkie strefy">▸ Zwiń wszystko</button>
       ${manual?.length?`<button id="plan-autoorder" title="Przywróć automatyczną kolejność stref">↺ Kolejność automatyczna</button>`:`<span class="meta">Kolejność stref: przeciągnij ⠿ albo ↑↓</span>`}
     </div>
     <p class="hint" style="margin-top:0">${info}</p>
@@ -1504,11 +1498,6 @@ $("#plan").addEventListener("click", e => {
   if (e.target.id === "plan-expand" || e.target.id === "plan-collapse") {
     const open = e.target.id === "plan-expand";
     document.querySelectorAll("#plan .pgrp[data-pg]").forEach(g => planOpen[g.dataset.pg] = open);
-    renderPlan(); return;
-  }
-  if (e.target.id === "plan-expand" || e.target.id === "plan-collapse") {
-    const open = e.target.id === "plan-expand";
-    for (const z of JSON.parse($("#plan").dataset.order || "[]")) planOpen[S.planUi.mode + ":" + z] = open;
     renderPlan(); return;
   }
   if (e.target.id === "plan-autoorder") { delete (planOf().order ||= {})[S.planUi.mode]; save(); renderPlan(); return; }
