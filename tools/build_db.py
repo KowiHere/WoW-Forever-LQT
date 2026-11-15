@@ -618,6 +618,8 @@ def main():
             if spawn_idx:
                 s = first_spawn(r.get(spawn_idx))
                 if s: e["s"] = s
+            if spawn_idx == 7 and r.get(13) in ("A", "H", "AH"):
+                e["f"] = r[13]  # NPC przyjazny dla: A (Przymierze), H (Horda), AH (obu)
             out[i] = e
         return out
 
