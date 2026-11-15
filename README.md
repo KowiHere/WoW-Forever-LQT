@@ -35,6 +35,12 @@ Jeśli komuś się przyda, super. Jeśli nie, trudno. To projekt hobbystyczny, b
   tarcze, relikwie (libram, totem, idol), przedmioty do drugiej ręki („Held In Off-hand”, rozpoznawane po slocie z gry),
   biżuteria, mikstury i jedzenie, torby, materiały, przepisy, inne. Zaznaczone rodzaje łączą się przez
   „lub”. Razem z „Przedmiot dla mojej klasy” liczą się tylko przedmioty pasujące do klasy.
+- Grupa **„Typ questa”** (checkboxy, łączone przez „lub”): Strefowe, Lochy, Rajdy, PvP, Klasowe, Profesje,
+  Święta i wydarzenia, Specjalne. Lochy, rajdy i pola bitew rozpoznawane są po sekcjach stref w QuestieDB.
+- **Wyszukiwarka** znajduje questy także po przedmiocie (nagroda, przedmiot rozpoczynający, przedmiot z zadania)
+  i pokazuje w wierszu, który przedmiot pasuje.
+- **Minimapa** po najechaniu na współrzędne w karcie questa: schemat strefy (0–100) z punktem oraz NPC startu
+  i oddania w tej samej strefie, bez grafiki mapy.
 - Filtr **„Slot / rodzaj broni”** (lista jednokrotnego wyboru): sloty ekwipunku (head … trinket, druga ręka) z gry
   przez addon oraz rodzaje broni z bazy. Łączy się z checkboxami rodzaju: przedmiot musi spełniać oba warunki naraz.
 - Zakładka **Reputacja**: wszystkie frakcje z nagród questów i z gry, stan reputacji postaci (z addonu), grupy jak w grze

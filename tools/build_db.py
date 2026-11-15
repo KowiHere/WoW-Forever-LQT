@@ -468,6 +468,33 @@ def load_blacklist(questie_root):
     return out
 
 
+RAID_NAMES = ("MOLTEN_CORE", "ONYXIA", "BLACKWING_LAIR", "ZUL_GURUB", "AHN_QIRAJ", "RUINS_OF_AHN", "TEMPLE_OF_AHN", "NAXXRAMAS")
+
+
+def zone_kinds(root):
+    """Zone ID -> "dungeon" | "raid" | "pvp" from the section comments in QuestieDB enum/zones.lua."""
+    text = (root / "src/corrections/enum/zones.lua").read_text()
+    kinds, section = {}, None
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("--"):
+            low = stripped.lower()
+            if "classic battlegrounds" in low or "forever: battleground" in low:
+                section = "pvp"
+            elif "classic dungeons and raids" in low or "forever: instance areas" in low:
+                section = "inst"
+            elif stripped.startswith("-- ") and len(stripped) > 3 and not stripped.startswith("-- ["):
+                section = None if any(w in low for w in ("outdoor", "world", "burning crusade", "wrath", "cataclysm", "mists", "season of discovery", "forever:", "areatable", "prototypes", "retain")) else section
+            continue
+        m = re.match(r"\s*([A-Z_0-9]+)\s*=\s*(\d+)\s*,", line)
+        if m and section:
+            name, zid = m.group(1), int(m.group(2))
+            kinds[zid] = "pvp" if section == "pvp" else ("raid" if any(r in name for r in RAID_NAMES) else "dungeon")
+    # Lochy, które baza questów oznacza starszymi numerami obszarów (EXTRA_ZONES)
+    kinds.update({1517: "dungeon", 978: "dungeon", 1717: "dungeon"})
+    return kinds
+
+
 def load_quest_xp(root):
     """QuestieDB support/Forever/QuestXP: {questId: [questLevel, baseXP]} (classic base + traces)."""
     xp = {}
@@ -598,6 +625,7 @@ def main():
         "meta": {"source": "Questie/QuestieDB (Forever flavor)", "quests": len(q_out),
                  "blacklisted": len(blacklist), "questiedb": sys.argv[4] if len(sys.argv) > 4 else ""},
         "zones": {**{str(k): v for k, v in zone_names.items()}},
+        "zoneKinds": {str(k): v for k, v in zone_kinds(root).items()},
         "sorts": {str(k): v for k, v in sort_names.items()},
         "factions": {str(k): v for k, v in faction_names.items()},
         "quests": q_out,
